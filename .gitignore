@@ -1,0 +1,28 @@
+# server
+server/data/
+server/.env
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+
+# Gradle / Kotlin / Android
+.gradle/
+build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+captures/
+*.apk
+*.aab
+
+# iOS
+iosApp/build/
+iosApp/*.xcodeproj/xcuserdata/
+iosApp/*.xcworkspace/xcuserdata/
+DerivedData/
+Pods/
+
+.DS_Store
