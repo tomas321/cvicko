@@ -27,9 +27,9 @@ Pods/
 
 .DS_Store
 
-# iOS projekt sa generuje z iosApp/project.yml (XcodeGen)
+# the iOS project is generated from iosApp/project.yml (XcodeGen)
 iosApp/iosApp.xcodeproj/
 
-# podpisový kľúč pre release APK
+# release APK signing key
 *.jks
 *.keystore

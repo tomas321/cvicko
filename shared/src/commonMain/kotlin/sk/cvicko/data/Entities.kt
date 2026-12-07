@@ -1,0 +1,159 @@
+package sk.cvicko.data
+
+import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+
+/*
+ * Dátový model pripravený na sync so serverom:
+ * každá tabuľka má UUID `id`, `updatedAt` (epoch ms) a `deleted` (tombstone).
+ * Časy (začiatok tréningu, zápis) sú epoch ms, dátumy (meranie, týždeň reportu) ISO `RRRR-MM-DD`.
+ */
+
+fun newId(): String = Uuid.random().toString()
+fun nowMs(): Long = Clock.System.now().toEpochMilliseconds()
+
+/** Druh aktivity; `key` je hodnota v databáze a pri sync so serverom. */
+enum class Kind(val key: String) {
+    STRENGTH("strength"), CARDIO("cardio"), FUN("fun");
+
+    companion object {
+        fun of(key: String): Kind = entries.firstOrNull { it.key == key } ?: STRENGTH
+    }
+}
+
+/** Jednotka silovej série: opakovania alebo sekundy. */
+enum class RepUnit(val key: String) {
+    REPS("reps"), SECONDS("s");
+
+    companion object {
+        fun of(key: String): RepUnit = entries.firstOrNull { it.key == key } ?: REPS
+    }
+}
+
+@Entity(tableName = "activity")
+data class Activity(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val icon: String = "",
+    val kind: Kind = Kind.STRENGTH,
+    val repUnit: RepUnit = RepUnit.REPS,
+    val increment: Double = 2.5,
+    val defaultTarget: String = "",
+    val description: String = "",
+    val archived: Boolean = false,
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "training")
+data class Training(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val icon: String = "",
+    val venue: String = "",
+    val description: String = "",
+    val archived: Boolean = false,
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "training_item", indices = [Index("trainingId"), Index("activityId")])
+data class TrainingItem(
+    @PrimaryKey val id: String = newId(),
+    val trainingId: String,
+    val activityId: String,
+    val position: Int,
+    val target: String = "",
+    val note: String = "",
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+/** Deň plánu: 0 = pondelok … 6 = nedeľa. */
+@Entity(tableName = "plan_day", indices = [Index("day", unique = true)])
+data class PlanDay(
+    @PrimaryKey val id: String = newId(),
+    val day: Int,
+    val trainingId: String? = null,
+    val note: String = "",
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+/** Odcvičený (alebo prebiehajúci) tréning. */
+@Entity(tableName = "session", indices = [Index("startedAt")])
+data class Session(
+    @PrimaryKey val id: String = newId(),
+    val trainingId: String? = null,
+    val trainingName: String,
+    val startedAt: Long,
+    val finishedAt: Long? = null,
+    val note: String = "",
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "entry", indices = [Index("sessionId"), Index("activityId")])
+data class Entry(
+    @PrimaryKey val id: String = newId(),
+    val sessionId: String,
+    val activityId: String,
+    val createdAt: Long = nowMs(),
+    val weight: Double? = null,
+    /** Opakovania, pri jednotke `s` sekundy. */
+    val reps: Double? = null,
+    val durationMin: Double? = null,
+    val distanceKm: Double? = null,
+    /** Náročnosť 1–10. */
+    val rpe: Double? = null,
+    val note: String = "",
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "body_measurement", indices = [Index("date")])
+data class BodyMeasurement(
+    @PrimaryKey val id: String = newId(),
+    /** ISO dátum RRRR-MM-DD. */
+    val date: String,
+    val weight: Double? = null,
+    val waist: Double? = null,
+    val note: String = "",
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "report", indices = [Index("weekStart", unique = true)])
+data class Report(
+    @PrimaryKey val id: String = newId(),
+    /** Pondelok týždňa, ISO RRRR-MM-DD. */
+    val weekStart: String,
+    val createdAt: Long = nowMs(),
+    val markdown: String,
+    val auto: Boolean = false,
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "setting")
+data class Setting(
+    @PrimaryKey val key: String,
+    val value: String,
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
+object SettingKeys {
+    const val PRINCIPLES = "principles"
+    /** ISO dátum prvého spustenia – od neho sa počítajú vynechané dni. */
+    const val START_DATE = "start_date"
+    /** Pondelok týždňa posledného automatického reportu. */
+    const val LAST_AUTO_REPORT = "last_auto_report"
+    const val REPORT_AUTO = "report_auto"
+    /** 0 = pondelok … 6 = nedeľa. */
+    const val REPORT_WEEKDAY = "report_weekday"
+    const val REPORT_HOUR = "report_hour"
+}
