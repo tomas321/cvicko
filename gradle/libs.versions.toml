@@ -14,6 +14,7 @@ kotlinx-serialization = "1.13.0"
 androidx-activity = "1.13.0"
 androidx-work = "2.12.0"
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 android-targetSdk = "37"
 android-minSdk = "26"
 
