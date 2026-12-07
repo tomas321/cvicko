@@ -25,7 +25,7 @@ Personal training plan and log. Self-hosted in Docker, data in SQLite. On a phon
   - Downloadable as `.md`.
 - **Offline logging.** Sets logged without signal are stored on the phone and sent once the connection is back.
 
-No external dependencies: Python 3.12 standard library and vanilla JS.
+No external dependencies: Python 3.15 standard library and vanilla JS.
 
 ## Running
 

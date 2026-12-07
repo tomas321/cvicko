@@ -3,7 +3,7 @@
 
 services:
   traefik:
-    image: traefik:v3
+    image: traefik:v3.8
     container_name: traefik
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/config/entrypoint.sh"]
