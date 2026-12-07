@@ -1,10 +1,45 @@
+# Cvičko web version behind Traefik with an HTTPS certificate from Let's Encrypt.
+# Settings in .env (template: .env.example). Traefik configuration is in traefik/traefik.yml.
+
 services:
+  traefik:
+    image: traefik:v3
+    container_name: traefik
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/config/entrypoint.sh"]
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+      ACME_CA_SERVER: ${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+      TRAEFIK_LOG_LEVEL: ${TRAEFIK_LOG_LEVEL:-INFO}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik:/config:ro
+      - letsencrypt:/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - cvicko
+
   trening:
     build: .
     container_name: trening
     restart: unless-stopped
-    ports:
-      - "8080:8080"
     env_file: .env
     volumes:
       - ./data:/data
+    networks:
+      - cvicko
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.cvicko.rule: Host(`${APP_DOMAIN:?Set APP_DOMAIN in .env}`)
+      traefik.http.routers.cvicko.entrypoints: websecure
+      traefik.http.routers.cvicko.tls.certresolver: letsencrypt
+      traefik.http.services.cvicko.loadbalancer.server.port: "8080"
+
+networks:
+  cvicko:
+    name: cvicko
+
+volumes:
+  letsencrypt:
