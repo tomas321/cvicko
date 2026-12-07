@@ -1,5 +1,7 @@
 package sk.cvicko.data
 
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.ConstructedBy
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -7,8 +9,6 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
-import androidx.room3.TypeConverter
-import androidx.room3.TypeConverters
 import androidx.room3.Upsert
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
@@ -16,10 +16,10 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 
 class Converters {
-    @TypeConverter fun kindToKey(k: Kind): String = k.key
-    @TypeConverter fun keyToKind(s: String): Kind = Kind.of(s)
-    @TypeConverter fun unitToKey(u: RepUnit): String = u.key
-    @TypeConverter fun keyToUnit(s: String): RepUnit = RepUnit.of(s)
+    @ColumnTypeConverter fun kindToKey(k: Kind): String = k.key
+    @ColumnTypeConverter fun keyToKind(s: String): Kind = Kind.of(s)
+    @ColumnTypeConverter fun unitToKey(u: RepUnit): String = u.key
+    @ColumnTypeConverter fun keyToUnit(s: String): RepUnit = RepUnit.of(s)
 }
 
 /**
@@ -105,7 +105,7 @@ interface CvickoDao {
     ],
     version = 1,
 )
-@TypeConverters(Converters::class)
+@ColumnTypeConverters(Converters::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): CvickoDao
