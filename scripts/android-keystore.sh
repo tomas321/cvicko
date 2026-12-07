@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Jednorazovo vytvorí podpisový kľúč pre release APK a vypíše hodnoty pre GitHub secrets.
+# Jednorazovo vytvorí podpisový kľúč pre release APK (ECDSA P-256) a vypíše hodnoty pre GitHub secrets.
 # Kľúč si odlož (napr. do správcu hesiel). Bez neho sa nová verzia nenainštaluje cez starú.
 set -euo pipefail
 
@@ -7,7 +7,7 @@ out="${1:-cvicko-release.jks}"
 alias="cvicko"
 read -r -s -p "Heslo ku kľúču (min. 6 znakov): " pass; echo
 
-keytool -genkeypair -v -keystore "$out" -alias "$alias" -keyalg RSA -keysize 4096 -validity 36500 \
+keytool -genkeypair -v -keystore "$out" -alias "$alias" -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -validity 36500 \
   -storepass "$pass" -keypass "$pass" -dname "CN=Cvicko"
 
 cat <<MSG
