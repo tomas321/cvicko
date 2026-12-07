@@ -1,0 +1,32 @@
+# Releasing the Android APK
+
+The APK is built by GitHub Actions (`.github/workflows/release-apk.yml`) and attached to a GitHub Release. iOS is not released.
+
+## One-time setup
+
+1. Create the signing key: `./scripts/android-keystore.sh` (needs `keytool` from a JDK). The key is an elliptic-curve ECDSA P-256 (secp256r1) key, which Android app signing supports. It can be replaced later through key rotation (APK Signature Scheme v3, `apksigner rotate`) without reinstalling the app.
+2. Add the 4 secrets that the script prints (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) under GitHub → Settings → Secrets and variables → Actions.
+
+   | Secret | What it is |
+   |---|---|
+   | `ANDROID_KEYSTORE_BASE64` | The whole key file (`cvicko-release.jks`) converted to text (`base64 -w0 cvicko-release.jks`), because a GitHub secret can only hold text. The workflow turns it back into a file. |
+   | `ANDROID_KEYSTORE_PASSWORD` | The password that locks the whole key file (you enter it in the script). |
+   | `ANDROID_KEY_ALIAS` | The name of the key inside the file (a file can hold several keys). The script uses `cvicko`. |
+   | `ANDROID_KEY_PASSWORD` | The password of the key itself. The script sets it to the same value as the file password. |
+
+   The workflow passes them to Gradle as the environment variables `CVICKO_KEYSTORE` (path to the restored file), `CVICKO_KEYSTORE_PASSWORD`, `CVICKO_KEY_ALIAS` and `CVICKO_KEY_PASSWORD`. You only set these yourself for a signed local build.
+3. Store the key file (`cvicko-release.jks`) and its password somewhere safe and never commit them. Every release must be signed with the same key, otherwise a new version will not install over the old one.
+
+## New release
+
+```bash
+./scripts/release.sh 0.2.0
+```
+
+The script creates the tag `v0.2.0` and pushes it. The workflow runs the tests, builds a signed `cvicko-0.2.0.apk` and creates a Release with generated notes. You can also start it by hand: GitHub → Actions → Release APK → Run workflow.
+
+`versionName` is the version from the tag and `versionCode` = major·10000 + minor·100 + patch (0.2.0 → 200), so every higher version installs as an update.
+
+## Installing on the phone
+
+On Android open GitHub → Releases → latest release → `cvicko-X.Y.Z.apk`. On the first install, allow your browser to install apps from unknown sources.

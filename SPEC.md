@@ -1,114 +1,121 @@
-# Cvičko – zadanie mobilnej appky (Kotlin Multiplatform)
+# Cvičko – mobile app specification (Kotlin Multiplatform)
 
-Osobný tréningový plán a denník pre **Android a iOS**. Dáta sú uložené lokálne v telefóne. Sync so serverom (`server/`) sa doplní neskôr, dátový model je však naň pripravený už teraz.
+Personal training plan and log for **Android and iOS**. Data is stored locally on the phone. Sync with the server (`server/`) comes later, but the data model is ready for it now.
 
-Funkčný vzor je webová verzia v `server/` (Python + vanilla JS). Logika semaforu, reportov a návrhov sa preberá z nej 1:1.
+The working reference is the web version in `server/` (Python + vanilla JS). The traffic-light, report and suggestion logic is ported from it 1:1.
 
-## Technológie
+The app's user interface and content are in Slovak. Exact Slovak texts that the app must show are quoted below.
 
-| Oblasť | Voľba |
+## Technologies
+
+| Area | Choice |
 |---|---|
-| Jazyk | Kotlin (spoločný kód v `shared/`, `commonMain`) |
-| UI | Compose Multiplatform (jedno UI pre Android aj iOS) |
-| Navigácia | Navigation Compose (multiplatform) |
-| Databáza | Room KMP (SQLite) + KSP |
-| Čas | kotlinx-datetime, časová zóna zariadenia |
-| Asynchrónnosť | Coroutines + Flow |
-| Grafy | vlastné, Compose Canvas (bez knižnice) |
-| Notifikácie | Android: WorkManager + lokálna notifikácia; iOS: UNUserNotificationCenter |
-| Testy | kotlin.test v `commonTest` (semafor, report, návrhy, parsovanie cieľov) |
-| CI | GitHub Actions: testy + debug APK (iOS build na `macos` runneri) |
+| Language | Kotlin (shared code in `shared/`, `commonMain`) |
+| UI | Compose Multiplatform (one UI for Android and iOS) |
+| Navigation | Navigation Compose (multiplatform) |
+| Database | Room KMP (SQLite) + KSP |
+| Time | kotlinx-datetime, device time zone |
+| Async | Coroutines + Flow |
+| Charts | custom, Compose Canvas (no library) |
+| Notifications | Android: WorkManager + local notification; iOS: UNUserNotificationCenter |
+| Tests | kotlin.test in `commonTest` (traffic light, report, suggestions, target parsing) |
+| CI | GitHub Actions: tests + debug APK (iOS build on a `macos` runner) |
 
-Štruktúra: `shared/` (doména, dáta, UI), `androidApp/`, `iosApp/` (Xcode projekt), `server/`.
+Structure: `shared/` (domain, data, UI), `androidApp/`, `iosApp/` (Xcode project), `server/`.
 
-## Dátový model (pripravený na sync)
+## Data model (ready for sync)
 
-Každá tabuľka má:
+Every table has:
 
-- `id: String` – UUID (nie autoincrement)
-- `updatedAt: Long` – epoch ms poslednej zmeny
-- `deleted: Boolean` – mäkké mazanie (tombstone)
+- `id: String` – UUID (not autoincrement)
+- `updatedAt: Long` – epoch ms of the last change
+- `deleted: Boolean` – soft delete (tombstone)
 
-Tabuľky:
+Tables:
 
-- **Activity** (aktivita = jeden celistvý úkon: cvik, plávanie, lezenie…): názov, ikona (emoji), druh `strength | cardio | fun`, jednotka `reps | s`, prírastok váhy (kg), predvolený cieľ, popis, archivovaná.
-- **Training**: názov, ikona, miesto, popis, archivovaný.
-- **TrainingItem**: trainingId, activityId, poradie, cieľ (napr. `4×6–10`, `30–45 min`, `8–10× 100 m`), poznámka.
-- **PlanDay**: deň 0–6 (Po–Ne), trainingId?, poznámka.
-- **Session** (odcvičený tréning): trainingId?, kópia názvu tréningu, začiatok, koniec?, poznámka.
-- **Entry**: sessionId, activityId, čas, váha?, opakovania/sekundy?, trvanie min?, vzdialenosť km?, náročnosť 1–10?, poznámka.
-- **BodyMeasurement**: dátum, váha?, obvod pása?
-- **Report**: začiatok týždňa (unikátny), vytvorené, markdown, automatický.
-- **Setting**: kľúč → hodnota (zásady v Markdowne, dátum prvého spustenia, posledný automatický report).
+- **Activity** (an activity is one self-contained exercise: a lift, swimming, climbing…): name, icon (emoji), kind `strength | cardio | fun`, unit `reps | s`, weight increment (kg), default target, description, archived.
+- **Training**: name, icon, venue, description, archived.
+- **TrainingItem**: trainingId, activityId, position, target (e.g. `4×6–10`, `30–45 min`, `8–10× 100 m`), note.
+- **PlanDay**: day 0–6 (Mon–Sun), trainingId?, note.
+- **Session** (a completed workout): trainingId?, copy of the workout name, start, end?, note.
+- **Entry**: sessionId, activityId, time, weight?, reps/seconds?, duration min?, distance km?, effort 1–10?, note.
+- **BodyMeasurement**: date, weight?, waist?
+- **Report**: week start (unique), created, markdown, automatic.
+- **Setting**: key → value (principles in Markdown, date of first start, last automatic report).
 
-## Obrazovky (spodná navigácia)
+## Screens (bottom navigation)
 
-1. **Dnes**
-   - Bez aktívneho tréningu: dnešný tréning z plánu a tlačidlo Začať, výber iného tréningu, náhľad na zajtrajšok.
-   - Počas tréningu: karty aktivít.
-     - Sila: minulý výkon, návrh, zapísané série (zmazateľné), polia váha + opakovania/sekundy, tlačidlo „+ Séria“.
-     - Kardio: čas, vzdialenosť, náročnosť 1–10.
-     - Zábava: len čas.
-   - Ďalej: pridanie aktivity mimo plánu, poznámka, Ukončiť / Zrušiť.
-2. **Kalendár**
-   - Mesačná mriežka s ikonkou tréningu a semaforovým krúžkom (🟢 🟠 🔴).
-   - Prebiehajúci tréning má zvýrazňujúcu farbu.
-   - Vynechaný plánovaný deň má prerušovaný červený krúžok, budúci plán vyblednutú ikonku.
-   - Mesačné počty a detail dňa po ťuknutí (aktivita po aktivite, bodka, cieľ, čo sa spravilo).
-3. **Plán**: 7 dní s výberom tréningu a poznámkou; zásady (Markdown, upraviteľné).
-4. **Tréningy**
-   - Prepínač Tréningy / Aktivity.
-   - Editor tréningu: názov, ikona (výber emoji), miesto, popis, aktivity s cieľom a poznámkou, poradie ↑↓.
-   - Editor aktivity. Mazanie použitej položky ju len archivuje.
-5. **Progres**
-   - Telo: váha a pás, grafy, zoznam meraní.
-   - Graf aktivity: sila = odhad 1RM (Epley) z najlepšej série, bez váhy max. opakovaní alebo sekúnd; kardio = čas a vzdialenosť.
-   - História tréningov so semaforovou bodkou.
-6. **Reporty**: vygenerovať za minulý / tento týždeň, zoznam, zobrazenie Markdownu, zdieľať/exportovať `.md`, kopírovať.
+1. **Today** (Dnes)
+   - No active workout: today's workout from the plan with a Start button, choosing a different workout, a preview of tomorrow.
+   - During a workout: activity cards.
+     - Strength: last performance, suggestion, logged sets (deletable), weight + reps/seconds fields, a "+ Séria" button.
+     - Cardio: time, distance, effort 1–10.
+     - Fun: time only.
+   - Also: adding an activity outside the plan, a note, Finish / Cancel.
+2. **Calendar** (Kalendár)
+   - Month grid with the workout icon and a traffic-light ring (🟢 🟠 🔴).
+   - A workout in progress has a highlight colour.
+   - A missed planned day has a dashed red ring, the future plan a faded icon.
+   - Monthly counts and day details on tap (activity by activity, dot, target, what was done).
+3. **Plan** (Plán): 7 days with a workout picker and a note; principles (Markdown, editable).
+4. **Workouts** (Tréningy)
+   - Toggle Workouts / Activities.
+   - Workout editor: name, icon (emoji picker), venue, description, activities with target and note, order ↑↓.
+   - Activity editor. Deleting an item that is in use only archives it.
+5. **Progress** (Progres)
+   - Body: weight and waist, charts, list of measurements.
+   - Activity chart: strength = estimated 1RM (Epley) from the best set, without weight max reps or seconds; cardio = time and distance.
+   - Workout history with a traffic-light dot.
+6. **Reports** (Reporty): generate for last / this week, list, Markdown view, share/export `.md`, copy.
 
-Bez časovačov. Tmavá aj svetlá téma podľa systému, akcentová farba limetková (#C6F432).
+No timers. Dark and light theme following the system, lime accent colour (#C6F432).
 
-## Pravidlá
+## Rules
 
-### Návrh progresie (dvojitá progresia)
+### Progression suggestion (double progression)
 
-Na základe posledného tréningu s danou aktivitou:
+Based on the last workout with the given activity:
 
-- Ak sú všetky série s najvyššou váhou na hornom počte opakovaní a sérií je aspoň toľko, koľko predpisuje cieľ → navrhni váhu + prírastok a spodný počet opakovaní.
-- Inak navrhni tú istú váhu a +1 opakovanie (maximálne horná hranica).
-- Bez váhy: +1 opakovanie, pri sekundách +5 s.
+- If all sets at the top weight reached the upper rep bound and there are at least as many sets as the target prescribes → suggest weight + increment and the lower rep bound.
+- Otherwise suggest the same weight and +1 rep (at most the upper bound).
+- Without weight: +1 rep, for seconds +5 s.
 
-### Semafor (zelená / oranžová / červená)
+### Traffic light (green / orange / red)
 
-- **Sila** (cieľ `S×A–B`):
-  - 🟢 ≥ S sérií s ≥ A opakovaniami a najvyššia váha neklesla oproti minulému tréningu.
-  - 🟠 ≥ polovica sérií alebo nižšia váha.
-  - 🔴 inak, aj keď je aktivita nevykonaná.
-- **Kardio** (spodná hranica cieľa v min, h alebo `N× 100 m` → km): 🟢 splnené, 🟠 ≥ 60 %, 🔴 menej. Bez čitateľného cieľa stačí záznam.
-- **Zábava**: 🟢 zapísané, 🔴 nie.
-- **Tréning**: priemer aktivít (🟢 = 2, 🟠 = 1, 🔴 = 0): ≥ 1,67 zelená, ≥ 0,84 oranžová, inak červená.
-- **Vynechaný deň**: plánovaný deň v minulosti bez tréningu, najskôr od dátumu prvého spustenia.
+- **Strength** (target `S×A–B`):
+  - 🟢 ≥ S sets with ≥ A reps and the top weight did not drop compared with the last workout.
+  - 🟠 ≥ half of the sets, or a lower weight.
+  - 🔴 otherwise, including when the activity was not done.
+- **Cardio** (lower bound of the target in min, h or `N× 100 m` → km): 🟢 met, 🟠 ≥ 60 %, 🔴 less. Without a readable target any entry counts.
+- **Fun**: 🟢 logged, 🔴 not.
+- **Workout**: average of its activities (🟢 = 2, 🟠 = 1, 🔴 = 0): ≥ 1.67 green, ≥ 0.84 orange, otherwise red.
+- **Missed day**: a planned day in the past without a workout, counted from the date of first start at the earliest.
 
-### Týždenný report (Markdown, stručne, bez rečí)
+### Weekly report (Markdown, brief, no filler)
 
-- Hlavička:
-  - „Týždeň D. M. RRRR – D. M. RRRR (RRRR-Www)“.
-  - Tréningy „x z y plánovaných“ so zoznamom (deň, ikona, názov, bodka).
-  - Dodržanie: počty 🟢 🟠 🔴 a vynechané dni.
-  - Telo: posledné meranie týždňa a zmena oproti predchádzajúcemu.
-- Sekcie (prázdne sa vynechajú):
-  - **Progres**: lepšie ako minulý týždeň, prípadne „osobné maximum“.
-  - **Stagnácia**: 3+ tréningové týždne bez nového maxima.
-  - **Bez zmeny**, **Pokles**, **Prvý záznam**.
-  - **Kardio a ostatné**: počet, čas, vzdialenosť a rozdiel oproti minulému týždňu, priemerná náročnosť.
-  - **Nevykonané z plánu**: sila a kardio z plánovaných tréningov bez záznamu.
-- Automaticky raz týždenne (predvolene pondelok 7:00, nastaviteľné) za týždeň, ktorý sa vtedy končí, s lokálnou notifikáciou „Report je pripravený“. Pri prvom spustení sa report nevytvára.
+- Header:
+  - "Týždeň D. M. RRRR – D. M. RRRR (RRRR-Www)" (week, dates, ISO week).
+  - Workouts "x z y plánovaných" (x of y planned) with a list (day, icon, name, dot).
+  - Adherence: counts of 🟢 🟠 🔴 and missed days.
+  - Body: the last measurement of the week and the change from the previous one.
+- Sections (empty ones are left out):
+  - **Progres** (progress): better than last week, possibly "osobné maximum" (personal best).
+  - **Stagnácia** (stagnation): 3+ training weeks without a new best.
+  - **Bez zmeny** (unchanged), **Pokles** (decline), **Prvý záznam** (first entry).
+  - **Kardio a ostatné** (cardio and other): count, time, distance and the difference from last week, average effort.
+  - **Nevykonané z plánu** (not done from the plan): strength and cardio from planned workouts without an entry.
+- Automatically once a week (Monday 7:00 by default, configurable) for the week that is ending at that time, with a local notification "Report je pripravený" (the report is ready). No report is created on first start.
 
-## Prvotný obsah
+## Default content
 
-Prevziať zo `server/app/seed.py`: aktivity s ikonami, tréningy Sila A, Sila B (bez mŕtveho ťahu, s hip thrustom), Plávanie – intervaly, Lezenie, Kruhový tréning, Dlhá jazda, Lyžovačka, Plávanie – pokojné, týždenný plán a zásady.
+Taken from `server/app/seed.py`: activities with icons, the workouts Swimming – intervals, Climbing, Circuit training, Long ride, Skiing, Swimming – easy, the weekly plan and the principles.
 
-## Neskôr
+The strength workouts are new in the app (not from the server): always with dumbbells, no core (circuit training covers it), no deadlifts, 3×8–12, rest 60–90 s, A and B alternating.
 
-- Sync so `server/` cez UUID, `updatedAt` a tombstones (last-write-wins).
-- Widget na ploche s dnešným tréningom.
+- **Sila A** (Strength A): goblet squat, dumbbell bench press, single-dumbbell hip thrust, standing dumbbell overhead press, dumbbell lunges, dumbbell French press.
+- **Sila B** (Strength B): dumbbell step-up onto a bench, one-arm dumbbell row, dumbbell Bulgarian split squat, bent-over dumbbell reverse fly, dumbbell calf raises, dumbbell biceps curl.
+
+## Later
+
+- Sync with `server/` via UUID, `updatedAt` and tombstones (last-write-wins).
+- Home-screen widget with today's workout.

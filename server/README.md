@@ -1,109 +1,114 @@
-# Cvičko – server (pôvodná webová verzia, budúci sync backend)
+# Cvičko – server (original web version, future sync backend)
 
-Osobný tréningový plán a denník. Self-hosted v Dockeri, dáta v SQLite. Na mobile sa nainštaluje ako appka (PWA).
+> **Not production, parked for later.** The main product is now the Android app (`shared/`, `androidApp/`).
+> The web version stays in the repository as a working reference for the logic and the base of a future sync backend.
+> It is not actively developed or deployed.
 
-## Čo vie
+Personal training plan and log. Self-hosted in Docker, data in SQLite. On a phone it installs as an app (PWA). The user interface is in Slovak.
 
-- **Tréningy z aktivít.** Aktivita je jeden celistvý úkon: cvik, plávanie, lezenie, bicykel. Tréning má názov, ikonu, miesto a zoznam aktivít s cieľmi (napr. `4×6–10`). Tréningy sa dajú voľne skladať a kombinovať.
-- **Plán týždňa.** Každý deň jeden tréning. Zásady sa dajú upravovať v Markdowne.
-- **Zápis aktívneho tréningu.**
-  - Sila: váha a opakovania (pri planku sekundy).
-  - Kardio: čas, vzdialenosť a náročnosť 1–10.
-  - Zábava (lezenie, lyže): len čas.
-- **Minulý výkon a návrh.** Pri každom cviku vidíš, čo si dal minule, a návrh na ďalší krok. Keď spravíš horný počet opakovaní vo všetkých sériách, appka navrhne pridať váhu (dvojitá progresia).
-- **Kalendár so semaforom.** Mesiac s ikonkou každého tréningu.
-  - 🟢 splnené, 🟠 čiastočne, 🔴 nesplnené.
-  - Prerušovaný krúžok znamená vynechaný plánovaný deň, vyblednutá ikonka to, čo ťa čaká.
-  - Po ťuknutí na deň uvidíš detail cvik po cviku.
-- **Progres.** Graf pre každý cvik (odhad 1RM z najlepšej série, pri cvikoch s vlastnou váhou opakovania alebo sekundy) a pre kardio (čas, vzdialenosť). Ďalej telesná váha a obvod pása, plus história tréningov.
-- **Týždenný report v Markdowne.** Obsahuje progres, stagnáciu (3+ týždne bez zlepšenia), cviky bez zmeny, pokles, kardio, telo, nevykonané cviky z plánu a súhrn semaforu.
-  - Generuje sa automaticky (predvolene v pondelok o 7:00) a pošle notifikáciu cez **ntfy** alebo **e-mail**.
-  - Dá sa stiahnuť ako `.md`.
-- **Offline zápis.** Série zapísané bez signálu sa uložia do mobilu a odošlú sa, keď sa pripojenie vráti.
+## Features
 
-Bez externých závislostí: Python 3.12 so štandardnou knižnicou a vanilla JS.
+- **Workouts made of activities.** An activity is one self-contained exercise: a lift, swimming, climbing, cycling. A workout has a name, icon, venue and a list of activities with targets (e.g. `4×6–10`). Workouts can be freely composed and combined.
+- **Weekly plan.** One workout per day. Training principles are editable in Markdown.
+- **Logging the active workout.**
+  - Strength: weight and reps (seconds for a plank).
+  - Cardio: time, distance and effort 1–10.
+  - Fun (climbing, skiing): time only.
+- **Last performance and suggestion.** For every exercise you see what you did last time and a suggested next step. When you hit the top of the rep range in all sets, the app suggests adding weight (double progression).
+- **Traffic-light calendar.** A month with the icon of every workout.
+  - 🟢 done, 🟠 partly done, 🔴 not done.
+  - A dashed ring marks a missed planned day, a faded icon what is coming up.
+  - Tap a day to see the details exercise by exercise.
+- **Progress.** A chart for every exercise (estimated 1RM from the best set; reps or seconds for bodyweight exercises) and for cardio (time, distance). Also body weight and waist, plus workout history.
+- **Weekly Markdown report.** Contains progress, stagnation (3+ weeks without improvement), unchanged exercises, decline, cardio, body, planned exercises not done and a traffic-light summary.
+  - Generated automatically (Monday 7:00 by default) with a notification via **ntfy** or **e-mail**.
+  - Downloadable as `.md`.
+- **Offline logging.** Sets logged without signal are stored on the phone and sent once the connection is back.
 
-## Spustenie
+No external dependencies: Python 3.12 standard library and vanilla JS.
+
+## Running
+
+The app runs behind [Traefik](https://traefik.io), which obtains an HTTPS certificate from Let's Encrypt.
 
 ```bash
-cp .env.example .env        # uprav podľa seba
+cp .env.example .env        # set at least APP_DOMAIN and ACME_EMAIL
 mkdir -p data && sudo chown 1000 data
 docker compose up -d --build
 ```
 
-Appka beží na `http://server:8080`. Pri prvom spustení sa naplní plánom (Sila A/B, plávanie, lezenie, bicykel…).
+The app is served at `https://APP_DOMAIN`. On first start it is filled with the default plan (Strength A/B, swimming, climbing, cycling…).
 
-Za reverse proxy (Traefik, Nginx, Caddy) daj HTTPS. Bez HTTPS nefunguje inštalácia na mobil ani offline režim.
+Requirements: the domain's DNS record points to the server and ports 80 and 443 are open (port 80 is needed for the Let's Encrypt challenge and the redirect to HTTPS).
 
-### Prihlásenie
+- `traefik/traefik.yml` – Traefik static configuration (entry points 80/443, redirect to HTTPS, Let's Encrypt via HTTP challenge, Docker provider). The `${...}` values are filled in from `.env` by `traefik/entrypoint.sh` at startup.
+- Certificates are stored in the Docker volume `letsencrypt`.
+- For testing, set `ACME_CA_SERVER` to the staging URL from `.env.example` to avoid Let's Encrypt rate limits. Before switching to the production CA, delete the volume: `docker compose down && docker volume rm server_letsencrypt`.
+- If the server already has its own reverse proxy, leave out the `traefik` service and add `ports: ["8080:8080"]` to the app.
 
-Ak appka visí na internete, nastav `BASIC_AUTH_USER` a `BASIC_AUTH_PASS`, prípadne auth v reverse proxy.
+### Login
 
-### Inštalácia na mobil
+If the app is exposed to the internet, set `BASIC_AUTH_USER` and `BASIC_AUTH_PASS`, or use auth in the reverse proxy.
 
-- **Android (Chrome):** menu ⋮ → *Inštalovať aplikáciu*.
-- **iPhone (Safari):** Zdieľať → *Pridať na plochu*.
+### Installing on a phone
 
-### Notifikácia o reporte
+- **Android (Chrome):** menu ⋮ → *Install app*.
+- **iPhone (Safari):** Share → *Add to Home Screen*.
 
-- **ntfy:** v mobile si nainštaluj appku [ntfy](https://ntfy.sh) a prihlás sa na odber témy. Do `.env` daj `NTFY_URL=https://ntfy.sh/tvoja-tajna-tema` alebo URL vlastného ntfy servera, voliteľne aj `NTFY_TOKEN`.
-- **E-mail:** vyplň `SMTP_*`. S lokálnym Postfixom stačí `SMTP_HOST`, `SMTP_PORT=25`, `SMTP_STARTTLS=0` a `SMTP_TO`.
+### Report notification
 
-V záložke Reporty je tlačidlo na testovaciu notifikáciu.
+- **ntfy:** install the [ntfy](https://ntfy.sh) app on your phone and subscribe to a topic. Put `NTFY_URL=https://ntfy.sh/your-secret-topic` or the URL of your own ntfy server in `.env`, optionally also `NTFY_TOKEN`.
+- **E-mail:** fill in `SMTP_*`. With a local Postfix, `SMTP_HOST`, `SMTP_PORT=25`, `SMTP_STARTTLS=0` and `SMTP_TO` are enough.
 
-Čas reportu nastavíš cez `REPORT_WEEKDAY` (0 = pondelok … 6 = nedeľa) a `REPORT_HOUR`. Report pokrýva týždeň, ktorý sa v tom čase končí: v pondelok ráno minulý týždeň, v nedeľu večer aktuálny.
+The Reports tab has a button for a test notification.
 
-## Semafor – pravidlá
+Set the report time with `REPORT_WEEKDAY` (0 = Monday … 6 = Sunday) and `REPORT_HOUR`. The report covers the week that is ending at that time: on Monday morning the previous week, on Sunday evening the current one.
 
-| Druh | 🟢 | 🟠 | 🔴 |
+## Traffic light – rules
+
+| Kind | 🟢 | 🟠 | 🔴 |
 |---|---|---|---|
-| Sila (cieľ `S×A–B`) | aspoň S sérií s ≥ A opak. a váha neklesla oproti minulému tréningu | aspoň polovica sérií alebo nižšia váha | menej ako polovica sérií / nevykonané |
-| Kardio (cieľ `30–45 min`, `1,5–3 h`, `8–10× 100 m`) | dosiahnutá spodná hranica | ≥ 60 % | menej / nevykonané |
-| Zábava | zapísané | – | nevykonané |
+| Strength (target `S×A–B`) | at least S sets with ≥ A reps and the weight did not drop since the last workout | at least half of the sets or a lower weight | fewer than half of the sets / not done |
+| Cardio (target `30–45 min`, `1,5–3 h`, `8–10× 100 m`) | lower bound reached | ≥ 60 % | less / not done |
+| Fun | logged | – | not done |
 
-Tréning ako celok berie priemer svojich aktivít. Logika je v `app/adherence.py`.
+A workout as a whole takes the average of its activities. The logic is in `app/adherence.py`.
 
-Vynechané dni sa počítajú od dátumu prvého spustenia. Kalendár porovnáva minulosť s aktuálnym plánom (história plánu sa neukladá).
+Missed days are counted from the date of first start. The calendar compares the past with the current plan (plan history is not stored).
 
-## Vývoj
+## Development
 
 ```bash
-python3 -m app.server                 # http://localhost:8080, DB v ./data
-python3 -m unittest discover tests    # testy
+python3 -m app.server                 # http://localhost:8080, DB in ./data
+python3 -m unittest discover tests    # tests
 ```
 
-Štruktúra:
+Structure:
 
 ```
-app/server.py      HTTP server, API, plánovač reportu
-app/db.py          schéma SQLite a migrácie
-app/seed.py        prvotný plán, cviky a zásady
-app/adherence.py   semafor a kalendár
-app/report.py      týždenný report
+app/server.py      HTTP server, API, report scheduler
+app/db.py          SQLite schema and migrations
+app/seed.py        default plan, exercises and principles
+app/adherence.py   traffic light and calendar
+app/report.py      weekly report
 app/notify.py      ntfy + SMTP
 web/               frontend (PWA): index.html, app.js, style.css, sw.js
-tests/             testy (unittest)
+tests/             tests (unittest)
 ```
 
-### API (výber)
+### API (selection)
 
-| Metóda | Cesta | Popis |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/api/state` | aktivity, tréningy, plán, zásady, aktívny tréning |
-| GET | `/api/calendar?from=&to=` | dni s plánom, tréningami a semaforom |
-| POST | `/api/sessions` | začať tréning `{training_id, started_at?}` (`started_at` = spätný zápis) |
-| POST | `/api/entries` | zápis série / kardia (idempotentné cez `client_id`) |
-| POST | `/api/sessions/:id/finish` | ukončiť tréning |
-| GET | `/api/activities/:id/history` | dáta pre graf |
-| POST | `/api/reports` | vygenerovať report `{week_start?, notify?}` |
-| GET | `/api/reports/:id.md` | stiahnuť Markdown |
+| GET | `/api/state` | activities, workouts, plan, principles, active workout |
+| GET | `/api/calendar?from=&to=` | days with plan, workouts and traffic light |
+| POST | `/api/sessions` | start a workout `{training_id, started_at?}` (`started_at` = backdated entry) |
+| POST | `/api/entries` | log a set / cardio (idempotent via `client_id`) |
+| POST | `/api/sessions/:id/finish` | finish a workout |
+| GET | `/api/activities/:id/history` | chart data |
+| POST | `/api/reports` | generate a report `{week_start?, notify?}` |
+| GET | `/api/reports/:id.md` | download Markdown |
 
-### Záloha
+### Backup
 
-Stačí kopírovať `data/trening.db` (napr. `sqlite3 data/trening.db ".backup backup.db"`).
-
-## Ďalšie kroky smerom k mobilnej appke
-
-- Zabaliť frontend do [Capacitor](https://capacitorjs.com) a vydať ako Android/iOS appku. API už je oddelené.
-- Natívne push notifikácie namiesto ntfy.
-- Plne offline režim (štart a ukončenie tréningu bez signálu).
+Copy `data/trening.db` (e.g. `sqlite3 data/trening.db ".backup backup.db"`).

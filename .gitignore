@@ -26,3 +26,10 @@ DerivedData/
 Pods/
 
 .DS_Store
+
+# the iOS project is generated from iosApp/project.yml (XcodeGen)
+iosApp/iosApp.xcodeproj/
+
+# release APK signing key
+*.jks
+*.keystore

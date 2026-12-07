@@ -1,0 +1,42 @@
+# Traefik static configuration.
+# The ${...} values are filled in from .env by entrypoint.sh when the container starts
+# (Traefik itself does not substitute variables in the static file).
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: ${TRAEFIK_LOG_LEVEL}
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    network: cvicko
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: "${ACME_EMAIL}"
+      storage: /letsencrypt/acme.json
+      caServer: "${ACME_CA_SERVER}"
+      httpChallenge:
+        entryPoint: web
+
+api:
+  dashboard: false
