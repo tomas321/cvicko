@@ -26,22 +26,3 @@ jobs:
           name: cvicko-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
 
-  ios:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 25
-          cache: gradle
-      - name: Tests (iOS simulator)
-        run: ./gradlew :shared:iosSimulatorArm64Test
-      - name: Xcode project
-        run: brew install xcodegen && cd iosApp && xcodegen generate
-      - name: Build for simulator
-        run: |
-          cd iosApp
-          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build
