@@ -26,3 +26,10 @@ DerivedData/
 Pods/
 
 .DS_Store
+
+# iOS projekt sa generuje z iosApp/project.yml (XcodeGen)
+iosApp/iosApp.xcodeproj/
+
+# podpisový kľúč pre release APK
+*.jks
+*.keystore
