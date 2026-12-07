@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Vydanie novej verzie: ./scripts/release.sh 0.2.0
-# Vytvorí tag v0.2.0 na aktuálnom commite a pushne ho. GitHub Actions zostaví APK a priloží ho k Release.
+# Publish a new version: ./scripts/release.sh 0.2.0
+# Creates the tag v0.2.0 on the current commit and pushes it. GitHub Actions builds the APK and attaches it to the Release.
 set -euo pipefail
 
 version="${1:-}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Použitie: $0 X.Y.Z   (napr. $0 0.2.0)" >&2
+  echo "Usage: $0 X.Y.Z   (e.g. $0 0.2.0)" >&2
   exit 1
 fi
 if [[ -n "$(git status --porcelain)" ]]; then
-  echo "Pracovný strom nie je čistý – najprv commitni zmeny." >&2
+  echo "The working tree is not clean. Commit your changes first." >&2
   exit 1
 fi
 
 tag="v$version"
 git tag -a "$tag" -m "Cvičko $version"
 git push origin "$tag"
-echo "Tag $tag pushnutý. APK nájdeš o pár minút v GitHub → Releases."
+echo "Tag $tag pushed. The APK will be in GitHub → Releases in a few minutes."

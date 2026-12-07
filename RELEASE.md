@@ -1,32 +1,32 @@
-# Vydanie Android APK
+# Releasing the Android APK
 
-APK sa zostavuje v GitHub Actions (`.github/workflows/release-apk.yml`) a prikladá sa ku GitHub Release. iOS sa nevydáva.
+The APK is built by GitHub Actions (`.github/workflows/release-apk.yml`) and attached to a GitHub Release. iOS is not released.
 
-## Jednorazová príprava
+## One-time setup
 
-1. Vytvor podpisový kľúč: `./scripts/android-keystore.sh` (potrebuje `keytool` z JDK). Kľúč je eliptická krivka ECDSA P-256 (secp256r1), ktorú Android podpisovanie podporuje. Neskôr sa dá vymeniť cez rotáciu kľúča (APK Signature Scheme v3, `apksigner rotate`) bez preinštalovania appky.
-2. Pridaj 4 secrets, ktoré skript vypíše (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+1. Create the signing key: `./scripts/android-keystore.sh` (needs `keytool` from a JDK). The key is an elliptic-curve ECDSA P-256 (secp256r1) key, which Android app signing supports. It can be replaced later through key rotation (APK Signature Scheme v3, `apksigner rotate`) without reinstalling the app.
+2. Add the 4 secrets that the script prints (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) under GitHub → Settings → Secrets and variables → Actions.
 
-   | Secret | Čo to je |
+   | Secret | What it is |
    |---|---|
-   | `ANDROID_KEYSTORE_BASE64` | Celý súbor s kľúčom (`cvicko-release.jks`) prevedený na text (`base64 -w0 cvicko-release.jks`), lebo GitHub secret môže byť len text. Workflow si z neho súbor obnoví. |
-   | `ANDROID_KEYSTORE_PASSWORD` | Heslo, ktorým je zamknutý celý súbor s kľúčom (zadáš ho v skripte). |
-   | `ANDROID_KEY_ALIAS` | Meno kľúča vnútri súboru (súbor môže mať viac kľúčov). Skript používa `cvicko`. |
-   | `ANDROID_KEY_PASSWORD` | Heslo samotného kľúča. Skript nastaví rovnaké ako heslo súboru. |
+   | `ANDROID_KEYSTORE_BASE64` | The whole key file (`cvicko-release.jks`) converted to text (`base64 -w0 cvicko-release.jks`), because a GitHub secret can only hold text. The workflow turns it back into a file. |
+   | `ANDROID_KEYSTORE_PASSWORD` | The password that locks the whole key file (you enter it in the script). |
+   | `ANDROID_KEY_ALIAS` | The name of the key inside the file (a file can hold several keys). The script uses `cvicko`. |
+   | `ANDROID_KEY_PASSWORD` | The password of the key itself. The script sets it to the same value as the file password. |
 
-   Workflow ich odovzdá Gradlu ako premenné `CVICKO_KEYSTORE` (cesta k obnovenému súboru), `CVICKO_KEYSTORE_PASSWORD`, `CVICKO_KEY_ALIAS` a `CVICKO_KEY_PASSWORD`. Ručne ich nastavuješ len pri podpísanom builde u seba.
-3. Kľúč (`cvicko-release.jks`) si bezpečne odlož a necommituj ho. Všetky verzie musia byť podpísané tým istým kľúčom, inak sa aktualizácia nenainštaluje cez starú verziu.
+   The workflow passes them to Gradle as the environment variables `CVICKO_KEYSTORE` (path to the restored file), `CVICKO_KEYSTORE_PASSWORD`, `CVICKO_KEY_ALIAS` and `CVICKO_KEY_PASSWORD`. You only set these yourself for a signed local build.
+3. Store the key file (`cvicko-release.jks`) and its password somewhere safe and never commit them. Every release must be signed with the same key, otherwise a new version will not install over the old one.
 
-## Nová verzia
+## New release
 
 ```bash
 ./scripts/release.sh 0.2.0
 ```
 
-Skript vytvorí tag `v0.2.0` a pushne ho. Workflow spustí testy, zostaví podpísané `cvicko-0.2.0.apk` a vytvorí Release s automatickými poznámkami. Verzia sa dá spustiť aj ručne: GitHub → Actions → Vydanie APK → Run workflow.
+The script creates the tag `v0.2.0` and pushes it. The workflow runs the tests, builds a signed `cvicko-0.2.0.apk` and creates a Release with generated notes. You can also start it by hand: GitHub → Actions → Release APK → Run workflow.
 
-`versionName` je verzia z tagu, `versionCode` = major·10000 + minor·100 + patch (0.2.0 → 200), takže každá vyššia verzia sa nainštaluje ako aktualizácia.
+`versionName` is the version from the tag and `versionCode` = major·10000 + minor·100 + patch (0.2.0 → 200), so every higher version installs as an update.
 
-## Inštalácia do telefónu
+## Installing on the phone
 
-Na Androide otvor GitHub → Releases → najnovšia verzia → `cvicko-X.Y.Z.apk`. Pri prvej inštalácii povoľ prehliadaču inštaláciu z neznámych zdrojov.
+On Android open GitHub → Releases → latest release → `cvicko-X.Y.Z.apk`. On the first install, allow your browser to install apps from unknown sources.
