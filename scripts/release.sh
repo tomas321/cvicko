@@ -13,6 +13,11 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
+if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+  echo "CHANGELOG.md has no section for $version. Move the [Unreleased] entries to a '## [$version] - $(date +%F)' section and commit it first." >&2
+  exit 1
+fi
+
 tag="v$version"
 git tag -a "$tag" -m "Cvičko $version"
 git push origin "$tag"

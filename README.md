@@ -7,6 +7,7 @@ Personal training plan and log: workouts built from activities, performance logg
 - `androidApp/` – Android application (activity, manifest).
 - `iosApp/` – iOS application; the Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 - `server/` – the original web (browser) version (Python + SQLite, Docker). **Not production, parked for later**; a future sync backend.
+- `CHANGELOG.md` – notable changes per version.
 - `RELEASE.md` – releasing the Android APK to GitHub Releases.
 
 ## Mobile app

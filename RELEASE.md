@@ -19,11 +19,14 @@ The APK is built by GitHub Actions (`.github/workflows/release-apk.yml`) and att
 
 ## New release
 
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [0.2.0] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it and update the compare links at the bottom ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format, [Semantic Versioning](https://semver.org/)). Commit the change.
+2. Tag the release:
+
 ```bash
 ./scripts/release.sh 0.2.0
 ```
 
-The script creates the tag `v0.2.0` and pushes it. The workflow runs the tests, builds a signed `cvicko-0.2.0.apk` and creates a Release with generated notes. You can also start it by hand: GitHub → Actions → Release APK → Run workflow.
+The script checks that `CHANGELOG.md` has a `0.2.0` section, creates the tag `v0.2.0` and pushes it. The workflow runs the tests, builds a signed `cvicko-0.2.0.apk` and creates a Release whose notes are the `0.2.0` section of `CHANGELOG.md`. You can also start it by hand: GitHub → Actions → Release APK → Run workflow.
 
 `versionName` is the version from the tag and `versionCode` = major·10000 + minor·100 + patch (0.2.0 → 200), so every higher version installs as an update.
 

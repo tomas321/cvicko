@@ -61,10 +61,23 @@ jobs:
             -Pcvicko.versionCode=${{ steps.ver.outputs.code }}
           cp androidApp/build/outputs/apk/release/androidApp-release.apk "cvicko-${{ steps.ver.outputs.name }}.apk"
 
+      - name: Release notes
+        run: |
+          # The section of this version in CHANGELOG.md, without its heading.
+          awk -v v="${{ steps.ver.outputs.name }}" '
+            /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            /^\[[^]]+\]: / { if (found) exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::warning::CHANGELOG.md has no section for ${{ steps.ver.outputs.name }}."
+            echo "See [CHANGELOG.md](${{ github.server_url }}/${{ github.repository }}/blob/main/CHANGELOG.md)." > "$RUNNER_TEMP/notes.md"
+          fi
+
       - name: GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Cvičko ${{ steps.ver.outputs.name }}
-          generate_release_notes: true
+          body_path: ${{ runner.temp }}/notes.md
           files: cvicko-${{ steps.ver.outputs.name }}.apk

@@ -1,0 +1,78 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Versions are released by pushing a `vX.Y.Z` tag (see `RELEASE.md`); the notes of the
+GitHub Release are taken from the matching section below.
+
+## [Unreleased]
+
+### Added
+
+- This changelog. The release workflow uses the section of the released version as the
+  GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
+  section here.
+
+## [0.1.1] - 2026-12-07
+
+First version published as an APK on GitHub Releases.
+
+### Changed
+
+- Compile and target Android API 37 (compileSdk 37.2), required by Compose 1.13,
+  Navigation 2.10 and Material3 1.5.
+- CI no longer builds the iOS app. The iOS code stays in the repository.
+
+### Fixed
+
+- Room 3 build: use the renamed `@ColumnTypeConverter(s)` annotations, which fixes the
+  KSP `MissingType` error on `AppDatabase` that broke the 0.1.0 release build.
+
+## [0.1.0] - 2026-12-07
+
+Tagged but not published: the release build failed, so there is no 0.1.0 APK.
+
+### Added
+
+- Kotlin Multiplatform mobile app for Android and iOS (Compose Multiplatform UI, Room 3
+  database, data stored locally on the phone). The UI and content are in Slovak.
+- Sync-ready data model: UUID ids, `updatedAt` timestamps and soft-delete tombstones in
+  every table.
+- **Today** screen: today's workout from the plan with a Start button, choosing another
+  workout, a preview of tomorrow; during a workout, cards per activity with the last
+  performance, a progression suggestion and set logging (strength), time, distance and
+  effort (cardio) or time only (fun); activities outside the plan, a note, Finish and
+  Cancel.
+- **Calendar** screen: month grid with workout icons and a traffic-light ring, a
+  highlighted workout in progress, dashed red rings for missed planned days, faded icons
+  for the future plan, monthly counts and day details.
+- **Plan** screen: weekly plan (a workout and a note per day) and editable training
+  principles in Markdown.
+- **Workouts** screen: workout and activity editors with an emoji picker, targets, notes
+  and ordering; items that are in use are archived instead of deleted.
+- **Progress** screen: body weight and waist measurements with charts, activity charts
+  (estimated 1RM by Epley for strength, time and distance for cardio) and workout
+  history with traffic-light dots.
+- **Reports** screen: weekly Markdown reports for this or last week, with share/export
+  as `.md` and copy.
+- Double-progression suggestions, traffic-light rating of activities and workouts, and
+  missed-day detection, ported 1:1 from the web version.
+- Automatic weekly report (Monday 7:00 by default, configurable) with a local
+  notification: WorkManager on Android, a scheduled notification on iOS.
+- Default content from the web version plus the new dumbbell-only strength workouts
+  Sila A and Sila B.
+- Dark and light theme following the system, with a lime accent colour.
+- Domain tests, including a check that the weekly report matches the web version's
+  output character for character.
+- CI workflow that runs the tests and builds a debug APK.
+- Release workflow that builds a signed APK (ECDSA P-256 key) from a `vX.Y.Z` tag and
+  attaches it to a GitHub Release, with `scripts/release.sh`,
+  `scripts/android-keystore.sh` and `RELEASE.md`.
+- The web version in `server/` (Python + SQLite, Docker) served behind Traefik with
+  Let's Encrypt certificates. It is not production and is parked for later.
+
+[Unreleased]: https://github.com/tomas321/cvicko/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/tomas321/cvicko/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/tomas321/cvicko/releases/tag/v0.1.0
