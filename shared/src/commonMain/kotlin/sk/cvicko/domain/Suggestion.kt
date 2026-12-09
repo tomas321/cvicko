@@ -42,6 +42,13 @@ fun suggest(activity: Activity, previousEntries: List<Entry>, target: String?): 
     )
 }
 
+/**
+ * Najlepšia séria minulého tréningu na predvyplnenie polí: najvyššia váha,
+ * pri rovnakej váhe najviac opakovaní (sekúnd). Napr. 10 kg × 8, 7 kg × 12, 12 kg × 8 → 12 kg × 8.
+ */
+fun bestSet(entries: List<Entry>): Entry? =
+    entries.filter { it.reps != null }.maxWithOrNull(compareBy({ it.weight ?: 0.0 }, { it.reps!! }))
+
 /** Text série pre zoznam zapísaných sérií a „minule“. */
 fun setText(e: Entry, activity: Activity): String =
     if (activity.repUnit == RepUnit.SECONDS) {

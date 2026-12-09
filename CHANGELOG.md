@@ -11,6 +11,9 @@ GitHub Release are taken from the matching section below.
 
 ### Added
 
+- Live workout: before the first set, the weight and reps fields are prefilled with the best
+  set from the previous session of the same workout (highest weight, then most reps at that
+  weight), with a "Minule najlepšie" hint to match or beat it.
 - This changelog. The release workflow uses the section of the released version as the
   GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
   section here.

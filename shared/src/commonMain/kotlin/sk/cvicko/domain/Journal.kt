@@ -105,6 +105,19 @@ class Journal(
         return s to sessionEntries(s.id).filter { it.activityId == activityId }
     }
 
+    /**
+     * Posledný iný tréning tej istej šablóny (napr. minulá Sila A), v ktorom bola aktivita zapísaná.
+     * Voľný tréning alebo aktivita, ktorá v tej šablóne ešte nebola, použije [previous].
+     */
+    fun previousSameTraining(activityId: String, before: Session): Pair<Session, List<Entry>>? {
+        val tid = before.trainingId ?: return previous(activityId, before)
+        val s = sessions.lastOrNull { s ->
+            s.id != before.id && s.trainingId == tid && s.startedAt <= before.startedAt &&
+                sessionEntries(s.id).any { it.activityId == activityId }
+        } ?: return previous(activityId, before)
+        return s to sessionEntries(s.id).filter { it.activityId == activityId }
+    }
+
     fun sessionStatus(session: Session): SessionStatus {
         val entries = sessionEntries(session.id)
         val out = sessionItems(session).map { item ->

@@ -35,6 +35,7 @@ import sk.cvicko.data.RepUnit
 import sk.cvicko.data.Session
 import sk.cvicko.domain.DAY_NAMES
 import sk.cvicko.domain.SessionItem
+import sk.cvicko.domain.bestSet
 import sk.cvicko.domain.cardioText
 import sk.cvicko.domain.fmtDateShort
 import sk.cvicko.domain.fmtNum
@@ -186,7 +187,8 @@ private fun ActivityCard(state: AppState, session: Session, item: SessionItem) {
     val j = state.journal
     val a = item.activity
     val entries = j.sessionEntries(session.id).filter { it.activityId == a.id }
-    val prev = j.previous(a.id, session)
+    // minulý tréning tej istej šablóny (napr. minulá Sila A), z neho sa berie aj predvyplnená séria
+    val prev = j.previousSameTraining(a.id, session)
 
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,9 +228,12 @@ private fun StrengthLog(
             }
         }
     }
-    val last = entries.lastOrNull()
-    var weight by remember(a.id, entries.size) { mutableStateOf(fmtField(last?.weight ?: sg?.weight)) }
-    var reps by remember(a.id, entries.size) { mutableStateOf(fmtField(last?.reps ?: sg?.reps)) }
+    // predvyplnenie: posledná zapísaná séria, pred prvou sériou najlepšia séria z minula (prekonaj ju)
+    val best = bestSet(prevEntries)
+    if (entries.isEmpty() && best != null) Muted("Minule najlepšie: ${setText(best, a)} – vyrovnaj alebo prekonaj")
+    val fill = entries.lastOrNull() ?: best
+    var weight by remember(a.id, entries.size) { mutableStateOf(fmtField(if (fill != null) fill.weight else sg?.weight)) }
+    var reps by remember(a.id, entries.size) { mutableStateOf(fmtField(fill?.reps ?: sg?.reps)) }
     val seconds = a.repUnit == RepUnit.SECONDS
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         NumberField(weight, { weight = it }, "Váha", "kg", Modifier.weight(1f))

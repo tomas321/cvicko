@@ -99,3 +99,19 @@ class AdherenceTest {
         assertEquals(listOf("Lezenie", "Plank"), items)
     }
 }
+
+class PreviousSameTrainingTest {
+    @Test
+    fun prefersLastSessionOfSameTraining() {
+        val f = Fixture()
+        f.addSession("Sila A", WS, listOf(Triple("Hip thrust", 50.0, 10.0)))
+        f.addSession("Sila B", WS.plusDays(2), listOf(Triple("Hip thrust", 60.0, 12.0), Triple("Plank", null, 40.0)))
+        val now = f.addSession("Sila A", WS.plusDays(7), finished = false)
+        val j = f.journal()
+        val (s, entries) = j.previousSameTraining(f.act("Hip thrust").id, now)!!
+        assertEquals("Sila A", s.trainingName)
+        assertEquals(50.0, entries.single().weight)
+        // aktivita, ktorá v tejto šablóne ešte nebola: posledný tréning s ňou
+        assertEquals(40.0, j.previousSameTraining(f.act("Plank").id, now)!!.second.single().reps)
+    }
+}

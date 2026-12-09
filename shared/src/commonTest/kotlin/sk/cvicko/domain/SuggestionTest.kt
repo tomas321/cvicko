@@ -45,3 +45,20 @@ class SuggestionTest {
         assertNull(suggest(drep, emptyList(), ""))
     }
 }
+
+class BestSetTest {
+    private fun e(w: Double?, r: Double) = Entry(sessionId = "s", activityId = "a", weight = w, reps = r)
+
+    @Test
+    fun highestWeightThenMostReps() {
+        val best = bestSet(listOf(e(10.0, 8.0), e(7.0, 12.0), e(12.0, 8.0), e(12.0, 6.0)))!!
+        assertEquals(12.0, best.weight)
+        assertEquals(8.0, best.reps)
+    }
+
+    @Test
+    fun bodyweightUsesMostReps() {
+        assertEquals(15.0, bestSet(listOf(e(null, 12.0), e(null, 15.0), e(null, 10.0)))!!.reps)
+        assertNull(bestSet(emptyList()))
+    }
+}
