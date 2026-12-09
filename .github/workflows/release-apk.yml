@@ -1,13 +1,13 @@
 name: Release APK
 
-# Runs when a vX.Y.Z tag is pushed (e.g. `scripts/release.sh 0.2.0`) or by hand from the Actions tab.
+# Runs when a vX.Y.Z or vX.Y.Z-rcN tag is pushed (e.g. `scripts/release.sh 0.2.0`) or by hand from the Actions tab.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without v (e.g. 0.2.0)"
+        description: "Version without v (e.g. 0.2.0 or 0.2.0-rc1)"
         required: true
 
 permissions:
@@ -30,11 +30,20 @@ jobs:
         id: ver
         run: |
           v="${VERSION#v}"
-          IFS=. read -r major minor patch <<< "$v"
-          code=$(( ${major:-0} * 10000 + ${minor:-0} * 100 + ${patch:-0} ))
+          if [[ ! "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-rc([0-9]+))?$ ]]; then
+            echo "::error::Version $v is not X.Y.Z or X.Y.Z-rcN."
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]} rc=${BASH_REMATCH[5]}
+          # (major·10000 + minor·100 + patch)·100 + rcN, a final release ends in 99,
+          # so 1.2.0-rc1 (1020001) < 1.2.0-rc2 < 1.2.0 (1020099) < 1.2.1-rc1
+          if [ -n "$rc" ]; then suffix=$((10#$rc)); prerelease=true; else suffix=99; prerelease=false; fi
+          if [ "$suffix" -gt 98 ]; then echo "::error::The rc number must be at most 98."; exit 1; fi
+          code=$(( (major * 10000 + minor * 100 + patch) * 100 + suffix ))
           echo "name=$v" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
       - name: Signing key
         env:
@@ -80,4 +89,5 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Cvičko ${{ steps.ver.outputs.name }}
           body_path: ${{ runner.temp }}/notes.md
+          prerelease: ${{ steps.ver.outputs.prerelease }}
           files: cvicko-${{ steps.ver.outputs.name }}.apk

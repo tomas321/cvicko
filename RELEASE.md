@@ -28,7 +28,9 @@ The APK is built by GitHub Actions (`.github/workflows/release-apk.yml`) and att
 
 The script checks that `CHANGELOG.md` has a `0.2.0` section, creates the tag `v0.2.0` and pushes it. The workflow runs the tests, builds a signed `cvicko-0.2.0.apk` and creates a Release whose notes are the `0.2.0` section of `CHANGELOG.md`. You can also start it by hand: GitHub → Actions → Release APK → Run workflow.
 
-`versionName` is the version from the tag and `versionCode` = major·10000 + minor·100 + patch (0.2.0 → 200), so every higher version installs as an update.
+A release candidate works the same way: give the changelog section a pre-release version (`## [0.2.0-rc1] - YYYY-MM-DD`) and run `./scripts/release.sh 0.2.0-rc1`. It is tagged `v0.2.0-rc1` and published as a GitHub pre-release.
+
+`versionName` is the version from the tag and `versionCode` = (major·10000 + minor·100 + patch)·100 + N for `-rcN`, or + 99 for a final release (0.2.0-rc1 → 20001, 0.2.0 → 20099), so every higher version, including the final release after its candidates, installs as an update. Versions up to 0.1.1 used major·10000 + minor·100 + patch, which is lower than any version in the new scheme.
 
 ## Installing on the phone
 

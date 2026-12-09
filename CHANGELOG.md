@@ -4,10 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-Versions are released by pushing a `vX.Y.Z` tag (see `RELEASE.md`); the notes of the
+Versions are released by pushing a `vX.Y.Z` (or `vX.Y.Z-rcN`) tag (see `RELEASE.md`); the notes of the
 GitHub Release are taken from the matching section below.
 
 ## [Unreleased]
+
+## [1.2.0-rc1] - 2026-12-09
+
+Release candidate for 1.2.0.
 
 ### Added
 
@@ -39,6 +43,11 @@ GitHub Release are taken from the matching section below.
   closes the editor, a transparent ✕ at the top right cancels, and the system back button
   cancels too. The Uložiť/Späť buttons are gone. The training principles now open in their
   own editor screen.
+- Release candidates: `scripts/release.sh` and the release workflow accept `X.Y.Z-rcN`
+  versions, which are published as GitHub pre-releases. The `versionCode` is now
+  (major·10000 + minor·100 + patch)·100 + N, or + 99 for a final release, so a final
+  release installs over its candidates (1.2.0-rc1 → 1020001).
+- CI also runs on `release/**` branches.
 
 ### Fixed
 
@@ -103,6 +112,7 @@ Tagged but not published: the release build failed, so there is no 0.1.0 APK.
 - The web version in `server/` (Python + SQLite, Docker) served behind Traefik with
   Let's Encrypt certificates. It is not production and is parked for later.
 
-[Unreleased]: https://github.com/tomas321/cvicko/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/tomas321/cvicko/compare/v1.2.0-rc1...HEAD
+[1.2.0-rc1]: https://github.com/tomas321/cvicko/compare/v0.1.1...v1.2.0-rc1
 [0.1.1]: https://github.com/tomas321/cvicko/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tomas321/cvicko/releases/tag/v0.1.0

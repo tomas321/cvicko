@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Publish a new version: ./scripts/release.sh 0.2.0
+# Publish a new version: ./scripts/release.sh 0.2.0 (or a pre-release such as 0.2.0-rc1)
 # Creates the tag v0.2.0 on the current commit and pushes it. GitHub Actions builds the APK and attaches it to the Release.
 set -euo pipefail
 
 version="${1:-}"
-if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Usage: $0 X.Y.Z   (e.g. $0 0.2.0)" >&2
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+  echo "Usage: $0 X.Y.Z[-rcN]   (e.g. $0 0.2.0 or $0 0.2.0-rc1)" >&2
   exit 1
 fi
 if [[ -n "$(git status --porcelain)" ]]; then
