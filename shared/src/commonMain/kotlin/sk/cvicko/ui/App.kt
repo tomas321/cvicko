@@ -81,6 +81,7 @@ fun App(repo: Repository, platform: Platform) {
         LaunchedEffect(Unit) {
             repo.ensureSeeded()
             platform.scheduleWeeklyReport(repo.reportSchedule())
+            platform.scheduleTrainingReminders()
         }
         val journal by repo.journal.collectAsState(initial = null)
         val settings by repo.settings.collectAsState(initial = emptyMap())

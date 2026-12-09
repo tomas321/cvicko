@@ -17,7 +17,10 @@ import androidx.core.content.FileProvider
 import androidx.room3.Room
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.workDataOf
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.first
@@ -25,7 +28,15 @@ import sk.cvicko.data.AppDatabase
 import sk.cvicko.data.DB_NAME
 import sk.cvicko.data.Repository
 import sk.cvicko.data.buildDatabase
+import sk.cvicko.domain.REMINDER_HOURS
+import sk.cvicko.domain.REMINDER_LATEST_HOUR
 import sk.cvicko.domain.ReportSchedule
+import sk.cvicko.domain.nextReminderAt
+import sk.cvicko.domain.trainingReminder
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -66,6 +77,8 @@ class AndroidPlatform(private val context: Context) : Platform {
     }
 
     override fun scheduleWeeklyReport(schedule: ReportSchedule) = ReportWorker.schedule(context, schedule)
+
+    override fun scheduleTrainingReminders() = ReminderWorker.scheduleAll(context)
 }
 
 /**
@@ -113,6 +126,64 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 .setAutoCancel(true)
                 .build()
             NotificationManagerCompat.from(context).notify(1, n)
+        }
+    }
+}
+
+/**
+ * Pripomienka dnešného tréningu o 15:00 a 18:00 (text a podmienky: [trainingReminder]).
+ * Každý čas je samostatná jednorazová úloha WorkManagera; úloha jedného času po dobehnutí
+ * naplánuje druhý čas, takže sa nikdy nenahrádza sama (spustenie appky ich len doplní).
+ */
+class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val hour = inputData.getInt(KEY_HOUR, REMINDER_HOURS.first())
+        val repo = AndroidDb.repository(applicationContext)
+        repo.ensureSeeded()
+        val now = repo.now()
+        if (now.hour < REMINDER_LATEST_HOUR) {
+            repo.journal.first().trainingReminder(now.date, hour)?.let { notify(applicationContext, it) }
+        }
+        REMINDER_HOURS.filter { it != hour }.forEach { schedule(applicationContext, it, ExistingWorkPolicy.REPLACE) }
+        return Result.success()
+    }
+
+    companion object {
+        private const val KEY_HOUR = "hour"
+        const val CHANNEL = "training-reminders"
+
+        fun scheduleAll(context: Context) = REMINDER_HOURS.forEach { schedule(context, it, ExistingWorkPolicy.KEEP) }
+
+        private fun schedule(context: Context, hour: Int, policy: ExistingWorkPolicy) {
+            val tz = TimeZone.currentSystemDefault()
+            val now = Clock.System.now()
+            val next = nextReminderAt(now.toLocalDateTime(tz), hour).toInstant(tz)
+            val req = OneTimeWorkRequestBuilder<ReminderWorker>()
+                .setInitialDelay((next - now).inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .setInputData(workDataOf(KEY_HOUR to hour))
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork("training-reminder-$hour", policy, req)
+        }
+
+        private fun notify(context: Context, text: String) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, "Pripomienky tréningu", NotificationManager.IMPORTANCE_DEFAULT))
+            }
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+            val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val pi = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_popup_reminder)
+                .setContentTitle("Cvičko")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            NotificationManagerCompat.from(context).notify(2, n)
         }
     }
 }
