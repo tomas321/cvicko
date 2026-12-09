@@ -105,9 +105,9 @@ fun TrainingEditor(state: AppState, id: String?, onDone: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (original == null) "Nový tréning" else "Upraviť tréning", style = MaterialTheme.typography.titleLarge)
+        Text(if (original == null) "Nový tréning" else "Upraviť tréning: ${original.name}", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(name, { name = it }, label = { Text("Názov") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Labeled("Ikona") { EmojiPicker(icon) { icon = it } }
+        Labeled("Ikona") { IconPickerButton(icon) { icon = it } }
         OutlinedTextField(venue, { venue = it }, label = { Text("Miesto") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(description, { description = it }, label = { Text("Popis") }, modifier = Modifier.fillMaxWidth())
 
@@ -199,9 +199,9 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (original == null) "Nová aktivita" else "Upraviť aktivitu", style = MaterialTheme.typography.titleLarge)
+        Text(if (original == null) "Nová aktivita" else "Upraviť aktivitu: ${original.name}", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(name, { name = it }, label = { Text("Názov") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Labeled("Ikona") { EmojiPicker(icon) { icon = it } }
+        Labeled("Ikona") { IconPickerButton(icon) { icon = it } }
         Labeled("Druh") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Kind.entries.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(KIND_LABEL.getValue(k)) }) }
@@ -214,21 +214,33 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
                     FilterChip(selected = unit == RepUnit.SECONDS, onClick = { unit = RepUnit.SECONDS }, label = { Text("Sekundy") })
                 }
             }
-            NumberField(increment, { increment = it }, "Prírastok váhy", "kg", Modifier.fillMaxWidth())
+        }
+        // prírastok používa len návrh progresie pri sériách s opakovaniami
+        val weighted = kind == Kind.STRENGTH && unit == RepUnit.REPS
+        if (weighted) {
+            NumberField(
+                increment, { increment = it }, "Prírastok váhy", "kg", Modifier.fillMaxWidth(),
+                hint = "O koľko kg pridať, keď zvládneš horný počet opakovaní vo všetkých sériách",
+            )
         }
         OutlinedTextField(target, { target = it }, label = { Text("Predvolený cieľ") },
-            placeholder = { Text(if (kind == Kind.STRENGTH) "3×8–12" else "30–45 min") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(description, { description = it }, label = { Text("Popis") }, modifier = Modifier.fillMaxWidth())
+            placeholder = { Text(if (kind == Kind.STRENGTH) "3×8–12" else "30–45 min") },
+            supportingText = {
+                Text(if (kind == Kind.STRENGTH) "Série × opakovania, napr. 3×8–12" else "Napr. 30–45 min")
+            },
+            singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(description, { description = it }, label = { Text("Popis") },
+            placeholder = { Text("Technika, na čo si dať pozor…") }, minLines = 3, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                val inc = parseNum(increment) ?: 0.0
+                val inc = if (weighted) parseNum(increment) ?: 0.0 else 0.0
                 if (name.isBlank() || inc.isNaN()) {
                     state.toast(if (name.isBlank()) "Zadaj názov aktivity" else "Neplatný prírastok")
                 } else {
                     val a = (original ?: Activity(name = name)).copy(
                         name = name.trim(), icon = icon, kind = kind,
                         repUnit = if (kind == Kind.STRENGTH) unit else RepUnit.REPS,
-                        increment = if (kind == Kind.STRENGTH) inc else 0.0,
+                        increment = inc,
                         defaultTarget = target.trim(), description = description.trim(),
                     )
                     state.launch { saveActivity(a) }

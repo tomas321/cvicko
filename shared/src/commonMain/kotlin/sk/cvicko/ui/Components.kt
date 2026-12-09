@@ -21,10 +21,15 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -95,12 +100,14 @@ fun NumberField(
     suffix: String,
     modifier: Modifier = Modifier,
     decimal: Boolean = true,
+    hint: String? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { v -> onChange(v.filter { it.isDigit() || it == ',' || it == '.' }) },
         label = { Text(label) },
         suffix = { Text(suffix) },
+        supportingText = hint?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
         modifier = modifier,
@@ -146,6 +153,29 @@ fun EmojiPicker(selected: String, onSelect: (String) -> Unit) {
                     .clickable { onSelect(e) },
             ) { Text(e, style = MaterialTheme.typography.titleLarge) }
         }
+    }
+}
+
+/** Kompaktný výber ikony: tlačidlo s aktuálnou ikonou, mriežka sa otvorí v dialógu. */
+@Composable
+fun IconPickerButton(selected: String, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }) {
+        Text(selected, style = MaterialTheme.typography.titleLarge)
+        Text("  Zmeniť ikonu")
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Vyber ikonu") },
+            text = {
+                EmojiPicker(selected) {
+                    onSelect(it)
+                    open = false
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Zavrieť") } },
+        )
     }
 }
 

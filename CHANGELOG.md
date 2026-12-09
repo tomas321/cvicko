@@ -24,6 +24,15 @@ GitHub Release are taken from the matching section below.
   GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
   section here.
 
+### Changed
+
+- Activity editor: the title names the edited item ("Upraviť aktivitu: …"), "Prírastok
+  váhy" is shown only for strength activities counted in reps, both it and "Predvolený
+  cieľ" have hints, and "Popis" is a taller field with a floating label. The workout editor
+  title names the workout too.
+- Both editors use a compact icon picker: a button with the current icon that opens the
+  icon grid in a dialog.
+
 ### Fixed
 
 - The keyboard no longer covers text fields: the screen content shrinks above the keyboard
