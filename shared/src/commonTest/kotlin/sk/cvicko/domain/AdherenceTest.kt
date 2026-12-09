@@ -115,3 +115,36 @@ class PreviousSameTrainingTest {
         assertEquals(40.0, j.previousSameTraining(f.act("Plank").id, now)!!.second.single().reps)
     }
 }
+
+class OffPlanTest {
+    @Test
+    fun otherTrainingInsteadOfPlanned() {
+        val f = Fixture()
+        f.addSession("Sila B", WS) // pondelok má v pláne Silu A
+        val off = f.journal().offPlan(WS)!!
+        assertEquals("Sila A", off.missing.name)
+        assertEquals(listOf("Sila B"), off.done.map { it.trainingName })
+        assertEquals(listOf(WS.plusDays(4)), off.freeDays) // piatok je voľno
+    }
+
+    @Test
+    fun noBannerWhilePlannedDoneRunningOrFreeDay() {
+        val f = Fixture()
+        f.addSession("Sila B", WS, finished = false)
+        assertNull(f.journal().offPlan(WS)) // ešte beží
+        f.addSession("Sila A", WS)
+        assertNull(f.journal().offPlan(WS)) // plánovaný je odcvičený
+        f.addSession("Sila B", WS.plusDays(4))
+        assertNull(f.journal().offPlan(WS.plusDays(4))) // voľný deň
+    }
+
+    @Test
+    fun isOffPlan() {
+        val f = Fixture()
+        val j = f.journal()
+        assertFalse(j.isOffPlan(f.tr("Sila A"), WS))
+        assertTrue(j.isOffPlan(f.tr("Sila B"), WS))
+        assertTrue(j.isOffPlan(null, WS))
+        assertFalse(j.isOffPlan(null, WS.plusDays(4)))
+    }
+}

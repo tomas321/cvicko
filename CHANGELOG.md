@@ -14,6 +14,10 @@ GitHub Release are taken from the matching section below.
 - Live workout: before the first set, the weight and reps fields are prefilled with the best
   set from the previous session of the same workout (highest weight, then most reps at that
   weight), with a "Minule najlepšie" hint to match or beat it.
+- Off-plan workouts: picking a workout that is not today's plan asks for a friendly
+  confirmation first. Once it is finished, the Today screen replaces the planned workout
+  with a note that it is now missing, suggests moving it to another day (listing the free
+  days of the coming week) and reminds you to rest.
 - This changelog. The release workflow uses the section of the released version as the
   GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
   section here.

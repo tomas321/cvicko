@@ -33,7 +33,10 @@ import sk.cvicko.data.Entry
 import sk.cvicko.data.Kind
 import sk.cvicko.data.RepUnit
 import sk.cvicko.data.Session
+import sk.cvicko.data.Training
 import sk.cvicko.domain.DAY_NAMES
+import sk.cvicko.domain.DAY_SHORT
+import sk.cvicko.domain.OffPlanDay
 import sk.cvicko.domain.SessionItem
 import sk.cvicko.domain.bestSet
 import sk.cvicko.domain.cardioText
@@ -60,11 +63,19 @@ private fun NoSession(state: AppState) {
     val planned = j.planned(today)
     val tomorrow = j.planned(today.plusDays(1))
     val trainings = j.trainings.values.filter { !it.archived }.sortedBy { it.name }
+    // výber tréningu mimo dnešného plánu čaká na potvrdenie (Pick(null) = voľný tréning)
+    var offPlanPick by remember { mutableStateOf<Pick?>(null) }
+    fun pick(t: Training?) {
+        if (j.isOffPlan(t, today)) offPlanPick = Pick(t) else state.launch { startSession(t) }
+    }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { SectionTitle("${DAY_NAMES[today.weekdayIndex]} ${fmtDateShort(today)}") }
+        val off = j.offPlan(today)
         item {
-            SectionCard {
+            if (off != null) {
+                OffPlanBanner(off)
+            } else SectionCard {
                 if (planned != null) {
                     val t = planned.training
                     Text("${t.icon} ${t.name}", style = MaterialTheme.typography.headlineSmall)
@@ -97,13 +108,13 @@ private fun NoSession(state: AppState) {
                                 text = { Text("${t.icon} ${t.name}") },
                                 onClick = {
                                     open = false
-                                    state.launch { startSession(t) }
+                                    pick(t)
                                 },
                             )
                         }
                         DropdownMenuItem(text = { Text("➕ Voľný tréning") }, onClick = {
                             open = false
-                            state.launch { startSession(null) }
+                            pick(null)
                         })
                     }
                 }
@@ -114,6 +125,41 @@ private fun NoSession(state: AppState) {
             Muted("Zajtra: " + if (tt != null) "${tt.icon} ${tt.name}" + (if (tt.venue.isNotEmpty()) " · ${tt.venue}" else "") else "voľno")
             Spacer(Modifier.height(24.dp))
         }
+    }
+    offPlanPick?.let { p ->
+        val chosen = p.training?.let { "${it.icon} ${it.name}" } ?: "voľný tréning"
+        val plannedName = planned?.training?.let { "${it.icon} ${it.name}" }
+        ConfirmDialog(
+            title = "Toto nie je dnešný plán",
+            text = if (plannedName != null) {
+                "Na dnes máš v pláne $plannedName. Pokojne si daj aj $chosen, len potom " +
+                    "nezabudni plánovaný tréning presunúť na iný deň. 🙂"
+            } else {
+                "Dnes máš podľa plánu voľno. Ak sa cítiš dobre, zacvič si $chosen – len nezabudni aj na oddych. 🙂"
+            },
+            confirm = "Začať aj tak",
+            onConfirm = { state.launch { startSession(p.training) } },
+            onDismiss = { offPlanPick = null },
+        )
+    }
+}
+
+private class Pick(val training: Training?)
+
+/** Namiesto plánovaného tréningu, keď sa dnes odcvičilo niečo iné. */
+@Composable
+private fun OffPlanBanner(off: OffPlanDay) {
+    val done = off.done.joinToString(", ") { it.trainingName }
+    val missing = "${off.missing.icon} ${off.missing.name}"
+    SectionCard {
+        Text("Dnes máš odcvičené $done namiesto plánovaného $missing. 💪", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "$missing ti teraz chýba. Zváž, či ho presunieš na iný deň" +
+                if (off.freeDays.isEmpty()) "." else ", napríklad na voľný deň: " +
+                    off.freeDays.joinToString(", ") { "${DAY_SHORT[it.weekdayIndex]} ${fmtDateShort(it)}" } + ".",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Muted("A nezabudni si oddýchnuť – regenerácia je tiež tréning. 😴")
     }
 }
 

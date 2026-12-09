@@ -20,6 +20,16 @@ data class SessionStatus(val status: Status, val items: List<SessionItemStatus>)
 
 data class PlannedTraining(val training: Training, val note: String)
 
+/** Dnes odcvičený tréning mimo plánu namiesto plánovaného. */
+data class OffPlanDay(
+    /** Dokončené dnešné tréningy (žiadny z nich nie je plánovaný). */
+    val done: List<Session>,
+    /** Plánovaný tréning, ktorý teraz chýba. */
+    val missing: Training,
+    /** Voľné dni plánu v nasledujúcom týždni, kam sa dá chýbajúci tréning presunúť. */
+    val freeDays: List<LocalDate>,
+)
+
 data class CalendarSession(
     val session: Session,
     val icon: String,
@@ -138,6 +148,23 @@ class Journal(
         val p = plan[date.weekdayIndex] ?: return null
         val t = p.trainingId?.let { trainings[it] } ?: return null
         return PlannedTraining(t, p.note)
+    }
+
+    /** Je tréning (null = voľný tréning) iný, než aký je v pláne na daný deň? */
+    fun isOffPlan(training: Training?, date: LocalDate): Boolean = planned(date)?.training?.id != training?.id
+
+    /**
+     * Dnes sa dokončil tréning mimo plánu a plánovaný sa nerobil: obrazovka Dnes namiesto plánu
+     * ukáže, čo chýba. Kým tréning mimo plánu beží, alebo sa plánovaný odcvičil, vráti null.
+     */
+    fun offPlan(today: LocalDate): OffPlanDay? {
+        val p = planned(today) ?: return null
+        val todays = sessions.filter { sessionDate(it) == today }
+        if (todays.any { it.trainingId == p.training.id }) return null
+        val done = todays.filter { it.finishedAt != null }
+        if (done.isEmpty()) return null
+        val free = (1..7).map { today.plusDays(it) }.filter { planned(it) == null }
+        return OffPlanDay(done, p.training, free)
     }
 
     fun calendar(start: LocalDate, end: LocalDate, today: LocalDate): List<CalendarDay> {
