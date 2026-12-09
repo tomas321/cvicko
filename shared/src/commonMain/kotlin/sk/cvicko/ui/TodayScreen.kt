@@ -2,6 +2,7 @@ package sk.cvicko.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -236,9 +240,16 @@ private fun ActivityCard(state: AppState, session: Session, item: SessionItem) {
     // minulý tréning tej istej šablóny (napr. minulá Sila A), z neho sa berie aj predvyplnená séria
     val prev = j.previousSameTraining(a.id, session)
 
+    var info by remember { mutableStateOf(false) }
+
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${a.icon} ${a.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Text("${a.icon} ${a.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+                IconButton(onClick = { info = true }, modifier = Modifier.size(32.dp)) {
+                    Text("ⓘ", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (item.target.isNotEmpty()) Muted(item.target)
         }
         if (item.note.isNotEmpty()) Muted(item.note)
@@ -252,6 +263,49 @@ private fun ActivityCard(state: AppState, session: Session, item: SessionItem) {
             Kind.CARDIO, Kind.FUN -> CardioLog(state, session, a, entries)
         }
     }
+    if (info) ActivityInfoDialog(state, a, onDismiss = { info = false })
+}
+
+/** Popis a prírastok váhy aktivity počas tréningu; úpravy sa uložia rovno do aktivity. */
+@Composable
+private fun ActivityInfoDialog(state: AppState, a: Activity, onDismiss: () -> Unit) {
+    var description by remember(a.id) { mutableStateOf(a.description) }
+    var increment by remember(a.id) { mutableStateOf(fmtField(a.increment)) }
+    val weighted = a.kind == Kind.STRENGTH && a.repUnit == RepUnit.REPS
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${a.icon} ${a.name}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Popis") },
+                    placeholder = { Text("Technika, na čo si dať pozor…") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (weighted) {
+                    NumberField(
+                        increment, { increment = it }, "Prírastok váhy", "kg", Modifier.fillMaxWidth(),
+                        hint = "O koľko kg pridať pri progrese",
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val inc = if (weighted) parseNum(increment) ?: 0.0 else a.increment
+                if (inc.isNaN() || inc < 0) {
+                    state.toast("Neplatný prírastok")
+                } else {
+                    state.launch { saveActivity(a.copy(description = description.trim(), increment = inc)) }
+                    onDismiss()
+                }
+            }) { Text("Uložiť") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Zrušiť") } },
+    )
 }
 
 @Composable

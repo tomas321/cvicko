@@ -18,6 +18,8 @@ GitHub Release are taken from the matching section below.
   confirmation first. Once it is finished, the Today screen replaces the planned workout
   with a note that it is now missing, suggests moving it to another day (listing the free
   days of the coming week) and reminds you to rest.
+- Live workout: an ⓘ button next to each activity opens its description and weight
+  increment. Both can be edited there and are saved straight to the activity.
 - Reminder notifications at 15:00 and 18:00 when today has a planned workout and no
   workout has been done or started yet (Android, WorkManager).
 - This changelog. The release workflow uses the section of the released version as the
