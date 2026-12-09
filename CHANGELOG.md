@@ -24,6 +24,11 @@ GitHub Release are taken from the matching section below.
   GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
   section here.
 
+### Fixed
+
+- The keyboard no longer covers text fields: the screen content shrinks above the keyboard
+  (edge-to-edge IME insets) and the bottom navigation bar hides while typing.
+
 ## [0.1.1] - 2026-12-07
 
 First version published as an APK on GitHub Releases.

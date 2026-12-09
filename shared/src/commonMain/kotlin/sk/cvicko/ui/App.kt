@@ -1,6 +1,11 @@
 package sk.cvicko.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -75,6 +81,7 @@ class AppState(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun App(repo: Repository, platform: Platform) {
     CvickoTheme {
@@ -96,10 +103,13 @@ fun App(repo: Repository, platform: Platform) {
             journal?.let { repo.runScheduledReport(it) }
         }
 
+        // pri otvorenej klávesnici sa spodná lišta skryje a obsah sa zmenší nad klávesnicu
+        val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
-                NavigationBar {
+                if (!imeOpen) NavigationBar {
                     TABS.forEach { tab ->
                         val selected = backStack?.destination?.hasRoute(tab.cls) == true
                         NavigationBarItem(
@@ -124,7 +134,11 @@ fun App(repo: Repository, platform: Platform) {
                 return@Scaffold
             }
             val state = AppState(repo, platform, j, settings, reports, scope, snackbar)
-            NavHost(nav, startDestination = TodayRoute, modifier = Modifier.padding(padding)) {
+            NavHost(
+                nav,
+                startDestination = TodayRoute,
+                modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+            ) {
                 composable<TodayRoute> { TodayScreen(state) }
                 composable<CalendarRoute> { CalendarScreen(state) }
                 composable<PlanRoute> { PlanScreen(state) }
