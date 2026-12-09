@@ -21,7 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +45,14 @@ import sk.cvicko.domain.weekStart
 import sk.cvicko.domain.weekdayIndex
 
 @Composable
-fun CalendarScreen(state: AppState) {
+fun CalendarScreen(state: AppState, onEditSession: (id: String?, date: LocalDate) -> Unit) {
     val j = state.journal
     val today = state.repo.today()
-    var month by remember { mutableStateOf(LocalDate(today.year, today.month, 1)) }
-    var selected by remember { mutableStateOf<LocalDate?>(today) }
+    // uložené ako text, aby mesiac a vybraný deň prežili návrat z editora tréningu
+    var monthKey by rememberSaveable { mutableStateOf(LocalDate(today.year, today.month, 1).toString()) }
+    var selectedKey by rememberSaveable { mutableStateOf(today.toString()) }
+    val month = LocalDate.parse(monthKey)
+    val selected: LocalDate? = LocalDate.parse(selectedKey)
 
     val first = month
     val last = month.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
@@ -61,14 +64,14 @@ fun CalendarScreen(state: AppState) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = { month = month.minus(1, DateTimeUnit.MONTH) }) { Text("‹") }
+            TextButton(onClick = { monthKey = month.minus(1, DateTimeUnit.MONTH).toString() }) { Text("‹") }
             Text(
                 "${MONTH_NAMES[month.month.number - 1]} ${month.year}",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { month = month.plus(1, DateTimeUnit.MONTH) }) { Text("›") }
+            TextButton(onClick = { monthKey = month.plus(1, DateTimeUnit.MONTH).toString() }) { Text("›") }
         }
         Row(Modifier.fillMaxWidth()) {
             DAY_SHORT.forEach { Muted(it, Modifier.weight(1f).padding(vertical = 4.dp)) }
@@ -82,7 +85,7 @@ fun CalendarScreen(state: AppState) {
                         inMonth = day.date.month == month.month,
                         selected = day.date == selected,
                         modifier = Modifier.weight(1f),
-                        onClick = { selected = day.date },
+                        onClick = { selectedKey = day.date.toString() },
                     )
                 }
             }
@@ -95,7 +98,7 @@ fun CalendarScreen(state: AppState) {
             "Tréningy: ${sessions.size} · 🟢 ${counts[Status.GREEN]} · 🟠 ${counts[Status.ORANGE]} · 🔴 ${counts[Status.RED]}" +
                 if (missed > 0) " · vynechané: $missed" else "",
         )
-        selected?.let { d -> days.firstOrNull { it.date == d }?.let { DayDetail(it) } }
+        selected?.let { d -> days.firstOrNull { it.date == d }?.let { DayDetail(it, today, onEditSession) } }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -133,7 +136,7 @@ private fun DayCell(day: CalendarDay, today: LocalDate, inMonth: Boolean, select
 }
 
 @Composable
-private fun DayDetail(day: CalendarDay) {
+private fun DayDetail(day: CalendarDay, today: LocalDate, onEdit: (String?, LocalDate) -> Unit) {
     SectionTitle("${DAY_NAMES[day.date.weekdayIndex]} ${fmtDateShort(day.date)}")
     if (day.sessions.isEmpty()) {
         SectionCard {
@@ -162,6 +165,12 @@ private fun DayDetail(day: CalendarDay) {
                 }
             }
             if (s.session.note.isNotEmpty()) Muted("Poznámka: ${s.session.note}")
+            // prebiehajúci tréning sa upravuje na obrazovke Dnes
+            if (s.finished) TextButton(onClick = { onEdit(s.session.id, day.date) }) { Text("✎ Upraviť") }
         }
+    }
+    // dodatočný zápis, napr. keď sa tréning zabudol zapísať v ten deň
+    if (day.date <= today) {
+        TextButton(onClick = { onEdit(null, day.date) }) { Text("+ Zapísať tréning na tento deň") }
     }
 }

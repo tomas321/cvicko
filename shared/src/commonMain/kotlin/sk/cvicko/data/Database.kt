@@ -91,6 +91,14 @@ interface CvickoDao {
         upsertItems(items)
     }
 
+    /** Úprava odcvičeného tréningu: hlavička, nové/zmenené záznamy a zmazané záznamy naraz. */
+    @Transaction
+    suspend fun saveSessionEdit(session: Session, entries: List<Entry>, deletedIds: List<String>, now: Long) {
+        upsertSession(session)
+        entries.forEach { upsertEntry(it) }
+        deletedIds.forEach { deleteEntry(it, now) }
+    }
+
     @Transaction
     suspend fun cancelSession(id: String, now: Long) {
         deleteEntriesOf(id, now)

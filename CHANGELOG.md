@@ -24,6 +24,10 @@ Release candidate for 1.2.0.
   days of the coming week) and reminds you to rest.
 - Live workout: an ⓘ button next to each activity opens its description and weight
   increment. Both can be edited there and are saved straight to the activity.
+- Calendar: finished workouts can be edited (workout, date, start time, duration, note,
+  sets and activities) and deleted, and a workout can be logged afterwards for any past
+  day or today. A workout logged on the wrong day can be moved to the right one, which
+  clears the day's "Vynechané" mark.
 - Reminder notifications at 15:00 and 18:00 when today has a planned workout and no
   workout has been done or started yet (Android, WorkManager).
 - This changelog. The release workflow uses the section of the released version as the

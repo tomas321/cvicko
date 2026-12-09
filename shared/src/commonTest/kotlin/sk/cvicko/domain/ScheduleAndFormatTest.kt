@@ -55,3 +55,13 @@ class ScheduleAndFormatTest {
         assertEquals(10.5, parseNum("10,5"))
     }
 }
+
+class ParseHhmmTest {
+    @kotlin.test.Test
+    fun parses() {
+        kotlin.test.assertEquals(kotlinx.datetime.LocalTime(18, 30), parseHhmm("18:30"))
+        kotlin.test.assertEquals(kotlinx.datetime.LocalTime(7, 5), parseHhmm(" 7.05 "))
+        kotlin.test.assertNull(parseHhmm("24:00"))
+        kotlin.test.assertNull(parseHhmm("18"))
+    }
+}

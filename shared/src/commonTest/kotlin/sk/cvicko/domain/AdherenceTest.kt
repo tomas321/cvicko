@@ -148,3 +148,18 @@ class OffPlanTest {
         assertFalse(j.isOffPlan(null, WS.plusDays(4)))
     }
 }
+
+class MissedDayTest {
+    @Test
+    fun otherTrainingOnPlannedDayIsNotMissed() {
+        val f = Fixture()
+        // streda má v pláne lezenie, odcvičené bolo plávanie
+        f.addSession("Plávanie – intervaly", WS.plusDays(2), cardio = listOf(CardioRow("Plávanie – intervaly", 45.0)))
+        val wed = f.journal(startDate = WS).calendar(WS, WS.plusDays(6), WS.plusDays(7)).first { it.date == WS.plusDays(2) }
+        assertFalse(wed.missed)
+        // zapísané až na druhý deň: streda je vynechaná, kým sa tréning v kalendári nepresunie
+        val g = Fixture()
+        g.addSession("Plávanie – intervaly", WS.plusDays(3))
+        assertTrue(g.journal(startDate = WS).calendar(WS, WS.plusDays(6), WS.plusDays(7)).first { it.date == WS.plusDays(2) }.missed)
+    }
+}

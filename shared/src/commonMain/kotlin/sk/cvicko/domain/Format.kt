@@ -3,6 +3,7 @@ package sk.cvicko.domain
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
@@ -65,5 +66,13 @@ fun LocalDate.isoWeek(): Pair<Int, Int> {
 fun Long.toLocalDateTime(tz: TimeZone): LocalDateTime = Instant.fromEpochMilliseconds(this).toLocalDateTime(tz)
 
 fun Long.toLocalDate(tz: TimeZone): LocalDate = toLocalDateTime(tz).date
+
+/** Čas z poľa „18:30“ alebo „18.30“ (aj „7:05“); neplatný -> null. */
+fun parseHhmm(text: String): LocalTime? {
+    val m = Regex("""^(\d{1,2})[:.](\d{2})$""").find(text.trim()) ?: return null
+    val h = m.groupValues[1].toInt()
+    val min = m.groupValues[2].toInt()
+    return if (h in 0..23 && min in 0..59) LocalTime(h, min) else null
+}
 
 fun LocalDateTime.hhmm(): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"

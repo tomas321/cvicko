@@ -71,6 +71,17 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
 
     suspend fun cancelSession(id: String) = dao.cancelSession(id, nowMs())
 
+    /** Uloží úpravu odcvičeného (alebo dodatočne zapísaného) tréningu z kalendára. */
+    suspend fun saveSessionEdit(session: Session, entries: List<Entry>, deletedIds: List<String>) {
+        val now = nowMs()
+        dao.saveSessionEdit(
+            session.copy(updatedAt = now),
+            entries.map { it.copy(sessionId = session.id, updatedAt = now) },
+            deletedIds,
+            now,
+        )
+    }
+
     // ---------- plán a zásady ----------
 
     suspend fun savePlanDay(day: PlanDay) = dao.upsertPlanDay(day.copy(updatedAt = nowMs()))
