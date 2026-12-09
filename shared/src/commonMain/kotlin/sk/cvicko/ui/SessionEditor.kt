@@ -94,10 +94,10 @@ fun SessionEditor(state: AppState, id: String?, date: String?, onDone: () -> Uni
         )
         // uložené záznamy sa posunú s tréningom, nové idú za ne; poradie ostane
         val shift = start - (original?.startedAt ?: start)
-        var t = start
+        var at = start
         val saved = entries.map { e ->
-            t = if (e.id in stored) e.createdAt + shift else maxOf(t, start) + 1000
-            e.copy(createdAt = t)
+            at = if (e.id in stored) e.createdAt + shift else maxOf(at, start) + 1000
+            e.copy(createdAt = at)
         }
         state.launch { saveSessionEdit(session, saved, deleted.toList()) }
         onDone()
