@@ -17,8 +17,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // set from the tag by the release workflow (RELEASE.md)
-        versionCode = (findProperty("cvicko.versionCode") as String?)?.toInt() ?: 1020001
-        versionName = (findProperty("cvicko.versionName") as String?) ?: "1.2.0-rc1"
+        versionCode = (findProperty("cvicko.versionCode") as String?)?.toInt() ?: 1020002
+        versionName = (findProperty("cvicko.versionName") as String?) ?: "1.2.0-rc2"
     }
 
     // release signing key from environment variables (GitHub secrets)

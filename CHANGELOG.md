@@ -9,9 +9,20 @@ GitHub Release are taken from the matching section below.
 
 ## [Unreleased]
 
+## [1.2.0-rc2] - 2026-12-09
+
+Second release candidate for 1.2.0, with the same app changes as 1.2.0-rc1.
+
+### Fixed
+
+- Release workflow: the release is created as a draft with the APK and published
+  afterwards, because immutable releases accept no assets once published. This broke
+  1.2.0-rc1.
+
 ## [1.2.0-rc1] - 2026-12-09
 
-Release candidate for 1.2.0.
+Release candidate for 1.2.0. Published without an APK: the repository uses immutable
+releases and the workflow uploaded the APK after publishing, so use 1.2.0-rc2.
 
 ### Added
 
@@ -116,7 +127,8 @@ Tagged but not published: the release build failed, so there is no 0.1.0 APK.
 - The web version in `server/` (Python + SQLite, Docker) served behind Traefik with
   Let's Encrypt certificates. It is not production and is parked for later.
 
-[Unreleased]: https://github.com/tomas321/cvicko/compare/v1.2.0-rc1...HEAD
+[Unreleased]: https://github.com/tomas321/cvicko/compare/v1.2.0-rc2...HEAD
+[1.2.0-rc2]: https://github.com/tomas321/cvicko/compare/v1.2.0-rc1...v1.2.0-rc2
 [1.2.0-rc1]: https://github.com/tomas321/cvicko/compare/v0.1.1...v1.2.0-rc1
 [0.1.1]: https://github.com/tomas321/cvicko/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tomas321/cvicko/releases/tag/v0.1.0

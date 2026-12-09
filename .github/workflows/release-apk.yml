@@ -83,11 +83,19 @@ jobs:
             echo "See [CHANGELOG.md](${{ github.server_url }}/${{ github.repository }}/blob/main/CHANGELOG.md)." > "$RUNNER_TEMP/notes.md"
           fi
 
-      - name: GitHub Release
+      # Immutable releases accept assets only before they are published, so the release is
+      # created as a draft with the APK and published in the next step.
+      - name: GitHub Release (draft with APK)
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Cvičko ${{ steps.ver.outputs.name }}
           body_path: ${{ runner.temp }}/notes.md
           prerelease: ${{ steps.ver.outputs.prerelease }}
+          draft: true
           files: cvicko-${{ steps.ver.outputs.name }}.apk
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "${{ steps.ver.outputs.tag }}" --repo "${{ github.repository }}" --draft=false
