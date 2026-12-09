@@ -3,7 +3,6 @@ package sk.cvicko.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -104,8 +101,26 @@ fun TrainingEditor(state: AppState, id: String?, onDone: () -> Unit) {
     var addOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (original == null) "Nový tréning" else "Upraviť tréning: ${original.name}", style = MaterialTheme.typography.titleLarge)
+    fun save() {
+        if (name.isBlank()) {
+            state.toast("Zadaj názov tréningu")
+            return
+        }
+        val t = (original ?: Training(name = name)).copy(
+            name = name.trim(), icon = icon, venue = venue.trim(), description = description.trim(),
+        )
+        val its = items.map {
+            TrainingItem(trainingId = t.id, activityId = it.activityId, position = 0, target = it.target.trim(), note = it.note.trim())
+        }
+        state.launch { saveTraining(t, its) }
+        onDone()
+    }
+
+    EditorScaffold(
+        title = if (original == null) "Nový tréning" else "Upraviť tréning: ${original.name}",
+        onCancel = onDone,
+        onSave = { save() },
+    ) {
         OutlinedTextField(name, { name = it }, label = { Text("Názov") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Labeled("Ikona") { IconPickerButton(icon) { icon = it } }
         OutlinedTextField(venue, { venue = it }, label = { Text("Miesto") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -140,24 +155,6 @@ fun TrainingEditor(state: AppState, id: String?, onDone: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                if (name.isBlank()) {
-                    state.toast("Zadaj názov tréningu")
-                } else {
-                    val t = (original ?: Training(name = name)).copy(
-                        name = name.trim(), icon = icon, venue = venue.trim(), description = description.trim(),
-                    )
-                    val its = items.map {
-                        TrainingItem(trainingId = t.id, activityId = it.activityId, position = 0, target = it.target.trim(), note = it.note.trim())
-                    }
-                    state.launch { saveTraining(t, its) }
-                    onDone()
-                }
-            }, modifier = Modifier.weight(1f)) { Text("Uložiť") }
-            OutlinedButton(onClick = onDone) { Text("Späť") }
-        }
         if (original != null) {
             if (original.archived) {
                 TextButton(onClick = { state.launch { saveTraining(original.copy(archived = false), items.map {
@@ -167,7 +164,6 @@ fun TrainingEditor(state: AppState, id: String?, onDone: () -> Unit) {
                 TextButton(onClick = { confirmDelete = true }) { Text("Zmazať tréning", color = StatusRed) }
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
     if (confirmDelete && original != null) {
         ConfirmDialog(
@@ -198,8 +194,30 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
     var description by remember(id) { mutableStateOf(original?.description.orEmpty()) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (original == null) "Nová aktivita" else "Upraviť aktivitu: ${original.name}", style = MaterialTheme.typography.titleLarge)
+    // prírastok používa len návrh progresie pri sériách s opakovaniami
+    val weighted = kind == Kind.STRENGTH && unit == RepUnit.REPS
+
+    fun save() {
+        val inc = if (weighted) parseNum(increment) ?: 0.0 else 0.0
+        if (name.isBlank() || inc.isNaN()) {
+            state.toast(if (name.isBlank()) "Zadaj názov aktivity" else "Neplatný prírastok")
+            return
+        }
+        val a = (original ?: Activity(name = name)).copy(
+            name = name.trim(), icon = icon, kind = kind,
+            repUnit = if (kind == Kind.STRENGTH) unit else RepUnit.REPS,
+            increment = inc,
+            defaultTarget = target.trim(), description = description.trim(),
+        )
+        state.launch { saveActivity(a) }
+        onDone()
+    }
+
+    EditorScaffold(
+        title = if (original == null) "Nová aktivita" else "Upraviť aktivitu: ${original.name}",
+        onCancel = onDone,
+        onSave = { save() },
+    ) {
         OutlinedTextField(name, { name = it }, label = { Text("Názov") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Labeled("Ikona") { IconPickerButton(icon) { icon = it } }
         Labeled("Druh") {
@@ -215,8 +233,6 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
                 }
             }
         }
-        // prírastok používa len návrh progresie pri sériách s opakovaniami
-        val weighted = kind == Kind.STRENGTH && unit == RepUnit.REPS
         if (weighted) {
             NumberField(
                 increment, { increment = it }, "Prírastok váhy", "kg", Modifier.fillMaxWidth(),
@@ -231,24 +247,6 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
             singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(description, { description = it }, label = { Text("Popis") },
             placeholder = { Text("Technika, na čo si dať pozor…") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                val inc = if (weighted) parseNum(increment) ?: 0.0 else 0.0
-                if (name.isBlank() || inc.isNaN()) {
-                    state.toast(if (name.isBlank()) "Zadaj názov aktivity" else "Neplatný prírastok")
-                } else {
-                    val a = (original ?: Activity(name = name)).copy(
-                        name = name.trim(), icon = icon, kind = kind,
-                        repUnit = if (kind == Kind.STRENGTH) unit else RepUnit.REPS,
-                        increment = inc,
-                        defaultTarget = target.trim(), description = description.trim(),
-                    )
-                    state.launch { saveActivity(a) }
-                    onDone()
-                }
-            }, modifier = Modifier.weight(1f)) { Text("Uložiť") }
-            OutlinedButton(onClick = onDone) { Text("Späť") }
-        }
         if (original != null) {
             if (original.archived) {
                 TextButton(onClick = { state.launch { saveActivity(original.copy(archived = false)) }; onDone() }) { Text("Obnoviť z archívu") }
@@ -256,7 +254,6 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
                 TextButton(onClick = { confirmDelete = true }) { Text("Zmazať aktivitu", color = StatusRed) }
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
     if (confirmDelete && original != null) {
         ConfirmDialog(

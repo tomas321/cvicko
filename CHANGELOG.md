@@ -32,6 +32,11 @@ GitHub Release are taken from the matching section below.
   title names the workout too.
 - Both editors use a compact icon picker: a button with the current icon that opens the
   icon grid in a dialog.
+- Editors (workout, activity, training principles) have a new save pattern: a green
+  floating ✓ button at the bottom right that stays in place while scrolling saves and
+  closes the editor, a transparent ✕ at the top right cancels, and the system back button
+  cancels too. The Uložiť/Späť buttons are gone. The training principles now open in their
+  own editor screen.
 
 ### Fixed
 

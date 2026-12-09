@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +31,9 @@ import sk.cvicko.data.SettingKeys
 import sk.cvicko.domain.DAY_NAMES
 
 @Composable
-fun PlanScreen(state: AppState) {
+fun PlanScreen(state: AppState, onEditPrinciples: () -> Unit) {
     val j = state.journal
     val trainings = j.trainings.values.filter { !it.archived }.sortedBy { it.name }
-    var editPrinciples by remember { mutableStateOf(false) }
     val principles = state.settings[SettingKeys.PRINCIPLES].orEmpty()
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -83,31 +81,32 @@ fun PlanScreen(state: AppState) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle("Zásady", Modifier.weight(1f))
-                if (!editPrinciples) TextButton(onClick = { editPrinciples = true }) { Text("Upraviť") }
+                TextButton(onClick = onEditPrinciples) { Text("Upraviť") }
             }
         }
         item {
-            SectionCard {
-                if (editPrinciples) {
-                    var text by remember(principles) { mutableStateOf(principles) }
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
-                        label = { Text("Markdown") },
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            state.launch { setSetting(SettingKeys.PRINCIPLES, text) }
-                            editPrinciples = false
-                        }) { Text("Uložiť") }
-                        OutlinedButton(onClick = { editPrinciples = false }) { Text("Zrušiť") }
-                    }
-                } else {
-                    MarkdownText(principles.ifBlank { "_Zatiaľ bez zásad._" })
-                }
-            }
+            SectionCard { MarkdownText(principles.ifBlank { "_Zatiaľ bez zásad._" }) }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+fun PrinciplesEditor(state: AppState, onDone: () -> Unit) {
+    var text by remember { mutableStateOf(state.settings[SettingKeys.PRINCIPLES].orEmpty()) }
+    EditorScaffold(
+        title = "Upraviť zásady",
+        onCancel = onDone,
+        onSave = {
+            state.launch { setSetting(SettingKeys.PRINCIPLES, text) }
+            onDone()
+        },
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
+            label = { Text("Markdown") },
+        )
     }
 }

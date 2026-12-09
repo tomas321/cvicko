@@ -50,6 +50,7 @@ import kotlin.reflect.KClass
 @Serializable data class TrainingEditRoute(val id: String? = null)
 @Serializable data class ActivityEditRoute(val id: String? = null)
 @Serializable data class ReportRoute(val id: String)
+@Serializable object PrinciplesEditRoute
 
 private data class Tab(val route: Any, val cls: KClass<*>, val icon: String, val label: String)
 
@@ -141,7 +142,8 @@ fun App(repo: Repository, platform: Platform) {
             ) {
                 composable<TodayRoute> { TodayScreen(state) }
                 composable<CalendarRoute> { CalendarScreen(state) }
-                composable<PlanRoute> { PlanScreen(state) }
+                composable<PlanRoute> { PlanScreen(state, onEditPrinciples = { nav.navigate(PrinciplesEditRoute) }) }
+                composable<PrinciplesEditRoute> { PrinciplesEditor(state, onDone = { nav.popBackStack() }) }
                 composable<TrainingsRoute> {
                     TrainingsScreen(
                         state,
