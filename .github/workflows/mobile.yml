@@ -2,7 +2,7 @@ name: Mobile app
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths-ignore: ["server/**"]
   pull_request:
     paths-ignore: ["server/**"]
