@@ -89,6 +89,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
+          # a run started by hand creates the tag on publish: put it on the built commit, not main
+          target_commitish: ${{ github.sha }}
           name: Cvičko ${{ steps.ver.outputs.name }}
           body_path: ${{ runner.temp }}/notes.md
           prerelease: ${{ steps.ver.outputs.prerelease }}
