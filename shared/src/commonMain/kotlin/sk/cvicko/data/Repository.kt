@@ -11,6 +11,7 @@ import sk.cvicko.domain.Journal
 import sk.cvicko.domain.ReportSchedule
 import sk.cvicko.domain.ScheduleDecision
 import sk.cvicko.domain.buildReport
+import sk.cvicko.domain.freezePastDays
 import sk.cvicko.domain.reportDecision
 import sk.cvicko.domain.weekStart
 import kotlin.time.Clock
@@ -30,7 +31,7 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
     val journal: Flow<Journal> = combine(
         listOf(
             dao.activities(), dao.trainings(), dao.trainingItems(), dao.planDays(),
-            dao.sessions(), dao.entries(), dao.body(), settings,
+            dao.sessions(), dao.entries(), dao.body(), settings, dao.dayPlans(),
         ),
     ) { a ->
         Journal(
@@ -43,6 +44,7 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
             body = a[6] as List<BodyMeasurement>,
             startDate = (a[7] as Map<String, String>)[SettingKeys.START_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             tz = tz,
+            dayPlans = a[8] as List<DayPlan>,
         )
     }
 
@@ -91,7 +93,35 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
 
     // ---------- plán a zásady ----------
 
-    suspend fun savePlanDay(day: PlanDay) = dao.upsertPlanDay(day.copy(updatedAt = nowMs()))
+    /** Zmena týždenného plánu platí od dneška; minulé dni v kalendári ostanú, aké boli. */
+    suspend fun savePlanDay(day: PlanDay) {
+        val now = nowMs()
+        val current = dao.allPlanDays()
+        val old = current.firstOrNull { it.day == day.day }
+        val changed = old?.trainingId != day.trainingId
+        dao.savePlanDays(listOf(day.copy(updatedAt = now)), if (changed) frozenPast(current, setOf(day.day), now) else emptyList())
+    }
+
+    /** Tréning na konkrétny deň kalendára (null = voľno), bez ohľadu na týždenný plán. */
+    suspend fun setDayTraining(date: LocalDate, trainingId: String?) {
+        val now = nowMs()
+        val old = dao.dayPlanFor(date.toString())
+        dao.upsertDayPlan(
+            old?.copy(trainingId = trainingId, note = "", deleted = false, updatedAt = now)
+                ?: DayPlan(date = date.toString(), trainingId = trainingId, updatedAt = now),
+        )
+    }
+
+    /** Deň sa znova riadi týždenným plánom. */
+    suspend fun resetDayTraining(date: LocalDate) {
+        val old = dao.dayPlanFor(date.toString()) ?: return
+        dao.upsertDayPlan(old.copy(deleted = true, updatedAt = nowMs()))
+    }
+
+    private suspend fun frozenPast(plan: List<PlanDay>, weekdays: Set<Int>, now: Long): List<DayPlan> {
+        val start = dao.setting(SettingKeys.START_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return emptyList()
+        return freezePastDays(plan, dao.allDayPlans(), weekdays, start, today(), now)
+    }
 
     suspend fun setSetting(key: String, value: String) = dao.upsertSetting(Setting(key, value))
 
@@ -110,6 +140,9 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
     suspend fun deleteTraining(training: Training): Boolean {
         val now = nowMs()
         val used = dao.sessionCountForTraining(training.id) > 0
+        val plan = dao.allPlanDays()
+        val weekdays = plan.filter { it.trainingId == training.id }.map { it.day }.toSet()
+        dao.savePlanDays(emptyList(), frozenPast(plan, weekdays, now))
         dao.clearPlanFor(training.id, now)
         dao.upsertTraining(if (used) training.copy(archived = true, updatedAt = now) else training.copy(deleted = true, updatedAt = now))
         if (!used) dao.deleteItemsOf(training.id, now)

@@ -24,12 +24,27 @@ GitHub Release are taken from the matching section below.
   "Vytvoriť prvý tréning" (or a free workout right away); with workouts but no weekly
   plan, it offers "Nastaviť plán". The Plan and Workouts screens explain what to do
   when there are no workouts yet.
+- Change the workout of a calendar day (today or later): the day detail has a "Zmeniť"
+  button with all workouts, "Voľno" and "Podľa plánu" (back to the weekly plan). Past
+  days are read-only; changing one needs confirming a warning first. The
+  choice is saved for that day only, shown on the Today screen, in reminders and in the
+  weekly report, and changed days have a highlighted date (database version 3).
 
 ### Changed
+
+- The calendar keeps its history: changing the weekly plan applies from today on, and
+  past days keep the workout (or rest) they had, so they are not marked as missed (or
+  un-missed) retroactively. The same applies when a workout in the plan is deleted.
 
 - A fresh install starts with no workouts, weekly plan or principles, only the built-in
   activities and the exercise library. The Sila A/B program is no longer pre-loaded.
   Existing installs keep all their workouts and plans.
+
+### Fixed
+
+- Calendar: when the app was reopened on a later day, today was highlighted but the
+  details below still showed the previously selected day. The calendar now opens on
+  today (and its month) once the date has changed.
 
 ## [1.2.0-rc2] - 2026-12-09
 

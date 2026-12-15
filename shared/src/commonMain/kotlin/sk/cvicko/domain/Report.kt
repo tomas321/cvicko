@@ -53,7 +53,9 @@ fun Journal.buildReport(ws: LocalDate, today: LocalDate): String {
     val rangeEntries = sessionsInRange.flatMap { sessionEntries(it.id) }
         .filter { activities.containsKey(it.activityId) }
     val weekSessions = sessions.filter { sessionDate(it) >= ws && sessionDate(it) < we }
-    val plannedDays = plan.values.count { it.trainingId != null }
+    val cal = calendar(ws, we.plusDays(-1), today)
+    // plán týždňa vrátane zmien jednotlivých dní v kalendári
+    val plannedDays = cal.count { it.planned != null }
 
     val (isoYear, isoWeek) = ws.isoWeek()
     val out = mutableListOf(
@@ -61,7 +63,6 @@ fun Journal.buildReport(ws: LocalDate, today: LocalDate): String {
         "",
     )
 
-    val cal = calendar(ws, we.plusDays(-1), today)
     val counts = mutableMapOf(Status.GREEN to 0, Status.ORANGE to 0, Status.RED to 0)
     val done = mutableListOf<String>()
     for (day in cal) {
@@ -96,7 +97,8 @@ fun Journal.buildReport(ws: LocalDate, today: LocalDate): String {
     }
 
     val doneActs = strength.done + cardio.done
-    val plannedActs = plan.values.mapNotNull { it.trainingId }
+    val plannedActs = cal.mapNotNull { it.planned?.training?.id }
+        .distinct()
         .flatMap { trainingItems(it) }
         .mapNotNull { activities[it.activityId] }
         .filter { it.kind != Kind.FUN && !it.archived }

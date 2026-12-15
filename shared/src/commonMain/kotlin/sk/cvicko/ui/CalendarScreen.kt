@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,18 +16,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.DateTimeUnit
@@ -48,11 +54,16 @@ import sk.cvicko.domain.weekdayIndex
 fun CalendarScreen(state: AppState, onEditSession: (id: String?, date: LocalDate) -> Unit) {
     val j = state.journal
     val today = state.repo.today()
-    // uložené ako text, aby mesiac a vybraný deň prežili návrat z editora tréningu
-    var monthKey by rememberSaveable { mutableStateOf(LocalDate(today.year, today.month, 1).toString()) }
-    var selectedKey by rememberSaveable { mutableStateOf(today.toString()) }
-    val month = LocalDate.parse(monthKey)
-    val selected: LocalDate? = LocalDate.parse(selectedKey)
+    // uložené ako text, aby mesiac a vybraný deň prežili návrat z editora tréningu;
+    // spolu s dňom, kedy sa vybrali: na druhý deň (appka ostala v pamäti, návrat cez lištu)
+    // sa výber vráti na dnešok, aby detail pod kalendárom nezostal na včerajšku
+    var view by rememberSaveable { mutableStateOf(CalendarView(today).encode()) }
+    val v = CalendarView.decode(view, today)
+    val month = v.month
+    val selected = v.selected
+    fun update(month: LocalDate = v.month, selected: LocalDate = v.selected) {
+        view = CalendarView(today, month, selected).encode()
+    }
 
     val first = month
     val last = month.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
@@ -64,14 +75,14 @@ fun CalendarScreen(state: AppState, onEditSession: (id: String?, date: LocalDate
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = { monthKey = month.minus(1, DateTimeUnit.MONTH).toString() }) { Text("‹") }
+            TextButton(onClick = { update(month = month.minus(1, DateTimeUnit.MONTH)) }) { Text("‹") }
             Text(
                 "${MONTH_NAMES[month.month.number - 1]} ${month.year}",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { monthKey = month.plus(1, DateTimeUnit.MONTH).toString() }) { Text("›") }
+            TextButton(onClick = { update(month = month.plus(1, DateTimeUnit.MONTH)) }) { Text("›") }
         }
         Row(Modifier.fillMaxWidth()) {
             DAY_SHORT.forEach { Muted(it, Modifier.weight(1f).padding(vertical = 4.dp)) }
@@ -85,7 +96,7 @@ fun CalendarScreen(state: AppState, onEditSession: (id: String?, date: LocalDate
                         inMonth = day.date.month == month.month,
                         selected = day.date == selected,
                         modifier = Modifier.weight(1f),
-                        onClick = { selectedKey = day.date.toString() },
+                        onClick = { update(selected = day.date) },
                     )
                 }
             }
@@ -98,7 +109,9 @@ fun CalendarScreen(state: AppState, onEditSession: (id: String?, date: LocalDate
             "Tréningy: ${sessions.size} · 🟢 ${counts[Status.GREEN]} · 🟠 ${counts[Status.ORANGE]} · 🔴 ${counts[Status.RED]}" +
                 if (missed > 0) " · vynechané: $missed" else "",
         )
-        selected?.let { d -> days.firstOrNull { it.date == d }?.let { DayDetail(it, today, onEditSession) } }
+        // detail vybraného dňa, aj keď je mimo zobrazeného mesiaca
+        val detail = days.firstOrNull { it.date == selected } ?: j.calendar(selected, selected, today).first()
+        DayDetail(state, detail, today, onEditSession)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -121,10 +134,13 @@ private fun DayCell(day: CalendarDay, today: LocalDate, inMonth: Boolean, select
             .clickable(onClick = onClick)
             .padding(2.dp),
     ) {
+        // deň so zmeneným tréningom oproti týždennému plánu má zvýraznené číslo
         Text(
             "${day.date.day}",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (inMonth) 1f else 0.35f),
+            fontWeight = if (day.changed) FontWeight.Bold else null,
+            color = (if (day.changed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                .copy(alpha = if (inMonth) 1f else 0.35f),
         )
         val s = day.sessions.firstOrNull()
         when {
@@ -135,19 +151,105 @@ private fun DayCell(day: CalendarDay, today: LocalDate, inMonth: Boolean, select
     }
 }
 
+/** Zmena tréningu dňa, ktorá čaká na potvrdenie: popis voľby a samotný zápis. */
+private class PendingChange(val label: String, val apply: suspend sk.cvicko.data.Repository.() -> Unit)
+
+/**
+ * Tréning dňa: čo je na deň naplánované a možnosť ho zmeniť (dnes a dopredu).
+ * Minulé dni sú len na čítanie; zmena minulého dňa sa musí potvrdiť.
+ * Zmena platí len pre tento deň a ostane uložená aj pri neskoršej zmene týždenného plánu.
+ */
 @Composable
-private fun DayDetail(day: CalendarDay, today: LocalDate, onEdit: (String?, LocalDate) -> Unit) {
-    SectionTitle("${DAY_NAMES[day.date.weekdayIndex]} ${fmtDateShort(day.date)}")
-    if (day.sessions.isEmpty()) {
-        SectionCard {
-            val p = day.planned
-            if (p == null) Muted("Voľno")
-            else {
-                Text("${p.training.icon} ${p.training.name}")
-                Muted(if (day.missed) "Vynechané" else "Plánované" + if (p.note.isNotEmpty()) " · ${p.note}" else "")
+private fun DayTraining(state: AppState, day: CalendarDay, today: LocalDate) {
+    val j = state.journal
+    val past = day.date < today
+    var pending by remember(day.date) { mutableStateOf<PendingChange?>(null) }
+    fun choose(label: String, apply: suspend sk.cvicko.data.Repository.() -> Unit) {
+        if (past) pending = PendingChange(label, apply) else state.launch(apply)
+    }
+    val p = day.planned
+    val weekly = j.weeklyPlanned(day.date)?.training
+    val trainings = j.trainings.values.filter { !it.archived }.sortedBy { it.name }
+    var open by remember(day.date) { mutableStateOf(false) }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(if (p == null) "Voľno" else "${p.training.icon} ${p.training.name}")
+                val status = when {
+                    day.missed -> "Vynechané"
+                    p != null -> "Plánované"
+                    else -> null
+                }
+                val note = j.planNote(day.date).takeIf { p != null && it.isNotEmpty() }
+                listOfNotNull(status, note).takeIf { it.isNotEmpty() }?.let { Muted(it.joinToString(" · ")) }
+                if (day.changed) {
+                    Muted("Zmenené pre tento deň (týždenný plán: " + (weekly?.let { "${it.icon} ${it.name}" } ?: "voľno") + ")")
+                }
+            }
+            Box {
+                // minulý deň: nenápadné tlačidlo so zámkou, zmena až po potvrdení
+                if (past) TextButton(onClick = { open = true }) { Text("🔒 Zmeniť") }
+                else OutlinedButton(onClick = { open = true }) { Text("Zmeniť") }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    if (j.dayPlans.containsKey(day.date)) {
+                        DropdownMenuItem(
+                            text = { Text("↺ Podľa plánu (" + (weekly?.let { "${it.icon} ${it.name}" } ?: "voľno") + ")") },
+                            onClick = {
+                                open = false
+                                choose("tréning podľa týždenného plánu") { resetDayTraining(day.date) }
+                            },
+                        )
+                    }
+                    DropdownMenuItem(text = { Text("Voľno") }, onClick = {
+                        open = false
+                        choose("voľno") { setDayTraining(day.date, null) }
+                    })
+                    trainings.forEach { t ->
+                        DropdownMenuItem(text = { Text("${t.icon} ${t.name}") }, onClick = {
+                            open = false
+                            choose("${t.icon} ${t.name}") { setDayTraining(day.date, t.id) }
+                        })
+                    }
+                }
             }
         }
     }
+    pending?.let { c ->
+        ConfirmDialog(
+            title = "Zmeniť minulý deň?",
+            text = "${DAY_NAMES[day.date.weekdayIndex]} ${fmtDateShort(day.date)} už prebehol. Zmena na ${c.label} " +
+                "prepíše, čo bolo na tento deň naplánované, a zmení vynechané dni aj report toho týždňa. " +
+                "Zapísané tréningy ostanú bez zmeny.",
+            confirm = "Zmeniť",
+            onConfirm = { state.launch(c.apply) },
+            onDismiss = { pending = null },
+        )
+    }
+}
+
+/** Zobrazený mesiac a vybraný deň kalendára, s dňom, kedy sa vybrali ([madeOn]). */
+private data class CalendarView(
+    val madeOn: LocalDate,
+    val month: LocalDate = LocalDate(madeOn.year, madeOn.month, 1),
+    val selected: LocalDate = madeOn,
+) {
+    fun encode(): String = "$madeOn|$month|$selected"
+
+    companion object {
+        /** Výber z iného dňa ako [today] sa zahodí a kalendár sa otvorí na dnešku. */
+        fun decode(s: String, today: LocalDate): CalendarView {
+            val parts = s.split('|').map { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val v = if (parts.size == 3 && parts.all { it != null }) CalendarView(parts[0]!!, parts[1]!!, parts[2]!!) else null
+            return if (v == null || v.madeOn != today) CalendarView(today) else v
+        }
+    }
+}
+
+@Composable
+private fun DayDetail(state: AppState, day: CalendarDay, today: LocalDate, onEdit: (String?, LocalDate) -> Unit) {
+    SectionTitle("${DAY_NAMES[day.date.weekdayIndex]} ${fmtDateShort(day.date)}")
+    DayTraining(state, day, today)
+    Spacer(Modifier.height(8.dp))
     day.sessions.forEach { s ->
         SectionCard(Modifier.padding(bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import sk.cvicko.data.Activity
 import sk.cvicko.data.BodyMeasurement
+import sk.cvicko.data.DayPlan
 import sk.cvicko.data.Entry
 import sk.cvicko.data.Kind
 import sk.cvicko.data.PlanDay
@@ -40,6 +41,8 @@ data class CalendarSession(
 data class CalendarDay(
     val date: LocalDate,
     val planned: PlannedTraining?,
+    /** Deň má vlastný tréning (alebo voľno) odlišný od aktuálneho týždenného plánu. */
+    val changed: Boolean,
     val sessions: List<CalendarSession>,
     /** Plánovaný deň v minulosti bez tréningu, najskôr od dátumu prvého spustenia. */
     val missed: Boolean,
@@ -72,10 +75,15 @@ class Journal(
     /** Dátum prvého spustenia; null = dnes. */
     val startDate: LocalDate? = null,
     val tz: TimeZone = TimeZone.currentSystemDefault(),
+    /** Tréningy nastavené na konkrétne dni kalendára; prebíjajú týždenný plán. */
+    dayPlans: List<DayPlan> = emptyList(),
 ) {
     val activities: Map<String, Activity> = activities.filterNot { it.deleted }.associateBy { it.id }
     val trainings: Map<String, Training> = trainings.filterNot { it.deleted }.associateBy { it.id }
     val plan: Map<Int, PlanDay> = plan.filterNot { it.deleted }.associateBy { it.day }
+    val dayPlans: Map<LocalDate, DayPlan> = dayPlans.filterNot { it.deleted }
+        .mapNotNull { d -> runCatching { LocalDate.parse(d.date) }.getOrNull()?.let { it to d } }
+        .toMap()
     val sessions: List<Session> = sessions.filterNot { it.deleted }.sortedBy { it.startedAt }
     private val itemsByTraining: Map<String, List<TrainingItem>> =
         items.filterNot { it.deleted }.groupBy { it.trainingId }.mapValues { (_, v) -> v.sortedBy { it.position } }
@@ -144,11 +152,28 @@ class Journal(
         return SessionStatus(combine(out.map { it.status }), out)
     }
 
+    /** Tréning na deň: vlastný tréning dňa z kalendára, inak týždenný plán. */
     fun planned(date: LocalDate): PlannedTraining? {
+        dayPlans[date]?.let { d ->
+            val t = d.trainingId?.let { trainings[it] } ?: return null
+            return PlannedTraining(t, d.note)
+        }
+        return weeklyPlanned(date)
+    }
+
+    /** Tréning na deň len podľa týždenného plánu (bez zmien v kalendári). */
+    fun weeklyPlanned(date: LocalDate): PlannedTraining? {
         val p = plan[date.weekdayIndex] ?: return null
         val t = p.trainingId?.let { trainings[it] } ?: return null
         return PlannedTraining(t, p.note)
     }
+
+    /** Poznámka k dňu: z kalendára, ak má deň vlastný tréning, inak z týždenného plánu. */
+    fun planNote(date: LocalDate): String = dayPlans[date]?.note ?: plan[date.weekdayIndex]?.note.orEmpty()
+
+    /** Líši sa deň v kalendári od aktuálneho týždenného plánu? */
+    fun isChanged(date: LocalDate): Boolean =
+        dayPlans.containsKey(date) && planned(date)?.training?.id != weeklyPlanned(date)?.training?.id
 
     /** Je tréning (null = voľný tréning) iný, než aký je v pláne na daný deň? */
     fun isOffPlan(training: Training?, date: LocalDate): Boolean = planned(date)?.training?.id != training?.id
@@ -182,7 +207,7 @@ class Journal(
                     status = sessionStatus(s),
                 )
             }
-            days += CalendarDay(d, planned, done, planned != null && done.isEmpty() && d < today && d >= first)
+            days += CalendarDay(d, planned, isChanged(d), done, planned != null && done.isEmpty() && d < today && d >= first)
             d = d.plusDays(1)
         }
         return days

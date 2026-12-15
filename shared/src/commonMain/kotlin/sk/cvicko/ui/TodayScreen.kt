@@ -68,7 +68,7 @@ private fun NoSession(state: AppState, onNewTraining: () -> Unit, onOpenPlan: ()
     val tomorrow = j.planned(today.plusDays(1))
     val trainings = j.trainings.values.filter { !it.archived }.sortedBy { it.name }
     // nová inštalácia nemá tréningy ani plán: namiesto plánu povzbudíme k zostaveniu prvého tréningu
-    val hasPlan = j.plan.values.any { p -> p.trainingId?.let { j.trainings[it] } != null }
+    val hasPlan = j.plan.values.any { p -> p.trainingId?.let { j.trainings[it] } != null } || planned != null
     // výber tréningu mimo dnešného plánu čaká na potvrdenie (Pick(null) = voľný tréning)
     var offPlanPick by remember { mutableStateOf<Pick?>(null) }
     fun pick(t: Training?) {
@@ -104,7 +104,7 @@ private fun NoSession(state: AppState, onNewTraining: () -> Unit, onOpenPlan: ()
                     }
                 } else {
                     Text("Voľno", style = MaterialTheme.typography.headlineSmall)
-                    val note = j.plan[today.weekdayIndex]?.note.orEmpty()
+                    val note = j.planNote(today)
                     Muted(if (note.isNotEmpty() && note != "Voľno") note else "Dnes nemáš nič naplánované. Regenerácia je tiež tréning.")
                 }
             }

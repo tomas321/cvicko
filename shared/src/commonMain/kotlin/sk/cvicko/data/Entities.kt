@@ -114,6 +114,22 @@ data class PlanDay(
     val deleted: Boolean = false,
 )
 
+/**
+ * Tréning na konkrétny deň kalendára (DB verzia 3, migrácia [sk.cvicko.data.MIGRATION_2_3]).
+ * Prebíja týždenný plán; `trainingId = null` znamená voľno. Tombstone = deň sa riadi týždenným plánom.
+ * Pri zmene týždenného plánu sa minulé dni bez záznamu zafixujú, aby sa história kalendára nezmenila.
+ */
+@Entity(tableName = "day_plan", indices = [Index("date", unique = true)])
+data class DayPlan(
+    @PrimaryKey val id: String = newId(),
+    /** ISO dátum RRRR-MM-DD. */
+    val date: String,
+    val trainingId: String? = null,
+    val note: String = "",
+    val updatedAt: Long = nowMs(),
+    val deleted: Boolean = false,
+)
+
 /** Odcvičený (alebo prebiehajúci) tréning. */
 @Entity(tableName = "session", indices = [Index("startedAt")])
 data class Session(

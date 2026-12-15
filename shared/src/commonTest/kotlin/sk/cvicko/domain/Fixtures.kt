@@ -6,6 +6,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import sk.cvicko.data.BodyMeasurement
+import sk.cvicko.data.DayPlan
 import sk.cvicko.data.Entry
 
 import sk.cvicko.data.Session
@@ -53,8 +54,10 @@ class Fixture {
         return s
     }
 
+    val dayPlans = mutableListOf<DayPlan>()
+
     fun journal(startDate: LocalDate? = null) = Journal(
-        seed.activities, seed.trainings, seed.items, seed.plan, sessions, entries, body, startDate, TZ,
+        seed.activities, seed.trainings, seed.items, seed.plan, sessions, entries, body, startDate, TZ, dayPlans,
     )
 }
 
