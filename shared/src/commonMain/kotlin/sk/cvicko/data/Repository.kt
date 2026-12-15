@@ -46,10 +46,13 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
         )
     }
 
-    /** Pri prvom spustení naplní databázu obsahom zo seedu, pri aktualizácii doplní nové cviky z knižnice a partie svalov. */
+    /**
+     * Pri prvom spustení vloží len aktivity (bez tréningov a plánu), pri aktualizácii doplní nové cviky
+     * z knižnice a partie svalov. Existujúce tréningy a plán sa nikdy nemažú.
+     */
     suspend fun ensureSeeded() {
         if (dao.activityCount() == 0) {
-            dao.seed(Seed.build(), Seed.principles, today().toString())
+            dao.seed(Seed.build().activities, today().toString())
         } else if ((dao.setting(SettingKeys.LIBRARY_VERSION)?.toIntOrNull() ?: 0) < Seed.LIBRARY_VERSION) {
             dao.addLibrary()
         }

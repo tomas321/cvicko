@@ -55,29 +55,38 @@ import sk.cvicko.domain.toLocalDateTime
 import sk.cvicko.domain.weekdayIndex
 
 @Composable
-fun TodayScreen(state: AppState) {
+fun TodayScreen(state: AppState, onNewTraining: () -> Unit, onOpenPlan: () -> Unit) {
     val active = state.journal.activeSession()
-    if (active != null) ActiveSession(state, active) else NoSession(state)
+    if (active != null) ActiveSession(state, active) else NoSession(state, onNewTraining, onOpenPlan)
 }
 
 @Composable
-private fun NoSession(state: AppState) {
+private fun NoSession(state: AppState, onNewTraining: () -> Unit, onOpenPlan: () -> Unit) {
     val j = state.journal
     val today = state.repo.today()
     val planned = j.planned(today)
     val tomorrow = j.planned(today.plusDays(1))
     val trainings = j.trainings.values.filter { !it.archived }.sortedBy { it.name }
+    // nová inštalácia nemá tréningy ani plán: namiesto plánu povzbudíme k zostaveniu prvého tréningu
+    val hasPlan = j.plan.values.any { p -> p.trainingId?.let { j.trainings[it] } != null }
     // výber tréningu mimo dnešného plánu čaká na potvrdenie (Pick(null) = voľný tréning)
     var offPlanPick by remember { mutableStateOf<Pick?>(null) }
     fun pick(t: Training?) {
-        if (j.isOffPlan(t, today)) offPlanPick = Pick(t) else state.launch { startSession(t) }
+        if (hasPlan && j.isOffPlan(t, today)) offPlanPick = Pick(t) else state.launch { startSession(t) }
     }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { SectionTitle("${DAY_NAMES[today.weekdayIndex]} ${fmtDateShort(today)}") }
+        if (trainings.isEmpty()) {
+            item { Welcome(onNewTraining, onFree = { pick(null) }) }
+            item { Spacer(Modifier.height(24.dp)) }
+            return@LazyColumn
+        }
         val off = j.offPlan(today)
         item {
-            if (off != null) {
+            if (!hasPlan) {
+                NoPlan(onOpenPlan)
+            } else if (off != null) {
                 OffPlanBanner(off)
             } else SectionCard {
                 if (planned != null) {
@@ -100,7 +109,7 @@ private fun NoSession(state: AppState) {
                 }
             }
         }
-        item { SectionTitle("Iný tréning") }
+        item { SectionTitle(if (hasPlan) "Iný tréning" else "Začať tréning") }
         item {
             SectionCard {
                 var open by remember { mutableStateOf(false) }
@@ -126,7 +135,9 @@ private fun NoSession(state: AppState) {
         }
         item {
             val tt = tomorrow?.training
-            Muted("Zajtra: " + if (tt != null) "${tt.icon} ${tt.name}" + (if (tt.venue.isNotEmpty()) " · ${tt.venue}" else "") else "voľno")
+            if (hasPlan) {
+                Muted("Zajtra: " + if (tt != null) "${tt.icon} ${tt.name}" + (if (tt.venue.isNotEmpty()) " · ${tt.venue}" else "") else "voľno")
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -149,6 +160,36 @@ private fun NoSession(state: AppState) {
 }
 
 private class Pick(val training: Training?)
+
+/** Prázdna appka (nová inštalácia): žiadny tréning, povzbudenie zostaviť si prvý. */
+@Composable
+private fun Welcome(onNewTraining: () -> Unit, onFree: () -> Unit) {
+    SectionCard {
+        Text("Vitaj v Cvičku! 👋", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Zatiaľ tu nemáš žiadny tréning. Zostav si prvý z pripravených cvikov, zaberie to len pár minút.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Muted("1. Vytvor tréning a pridaj doň cviky.")
+        Muted("2. V Pláne ho priraď ku dňom v týždni.")
+        Muted("3. Príď sem, daj Začať a zapisuj série. 💪")
+        Button(onClick = onNewTraining, modifier = Modifier.fillMaxWidth()) { Text("Vytvoriť prvý tréning") }
+        OutlinedButton(onClick = onFree, modifier = Modifier.fillMaxWidth()) { Text("Alebo začni hneď voľný tréning") }
+    }
+}
+
+/** Tréningy už sú, ale týždenný plán je prázdny. */
+@Composable
+private fun NoPlan(onOpenPlan: () -> Unit) {
+    SectionCard {
+        Text("Ešte nemáš týždenný plán", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Priraď svoje tréningy ku dňom v týždni a Cvičko ti každý deň ukáže, čo ťa čaká, a pripomenie ti ho.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Button(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth()) { Text("Nastaviť plán") }
+    }
+}
 
 /** Namiesto plánovaného tréningu, keď sa dnes odcvičilo niečo iné. */
 @Composable

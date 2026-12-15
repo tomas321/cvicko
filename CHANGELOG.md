@@ -20,6 +20,16 @@ GitHub Release are taken from the matching section below.
   glutes, quads, hamstrings, calves, full body). The activity list shows them and can be
   filtered by one or more areas; the activity editor lets you pick them. Built-in
   activities come tagged, including on existing installs (database version 2).
+- Empty-state guidance: with no workouts, the Today screen welcomes the user and offers
+  "Vytvoriť prvý tréning" (or a free workout right away); with workouts but no weekly
+  plan, it offers "Nastaviť plán". The Plan and Workouts screens explain what to do
+  when there are no workouts yet.
+
+### Changed
+
+- A fresh install starts with no workouts, weekly plan or principles, only the built-in
+  activities and the exercise library. The Sila A/B program is no longer pre-loaded.
+  Existing installs keep all their workouts and plans.
 
 ## [1.2.0-rc2] - 2026-12-09
 

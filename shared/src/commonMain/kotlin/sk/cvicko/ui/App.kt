@@ -136,12 +136,24 @@ fun App(repo: Repository, platform: Platform) {
                 return@Scaffold
             }
             val state = AppState(repo, platform, j, settings, reports, scope, snackbar)
+            // prechod na inú záložku spodnej lišty (rovnako ako ťuknutie na ňu)
+            fun openTab(route: Any) = nav.navigate(route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
             NavHost(
                 nav,
                 startDestination = TodayRoute,
                 modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
             ) {
-                composable<TodayRoute> { TodayScreen(state) }
+                composable<TodayRoute> {
+                    TodayScreen(
+                        state,
+                        onNewTraining = { nav.navigate(TrainingEditRoute(null)) },
+                        onOpenPlan = { openTab(PlanRoute) },
+                    )
+                }
                 composable<CalendarRoute> {
                     CalendarScreen(state, onEditSession = { id, date -> nav.navigate(SessionEditRoute(id, date.toString())) })
                 }
@@ -149,7 +161,13 @@ fun App(repo: Repository, platform: Platform) {
                     val r = it.toRoute<SessionEditRoute>()
                     SessionEditor(state, r.id, r.date, onDone = { nav.popBackStack() })
                 }
-                composable<PlanRoute> { PlanScreen(state, onEditPrinciples = { nav.navigate(PrinciplesEditRoute) }) }
+                composable<PlanRoute> {
+                    PlanScreen(
+                        state,
+                        onEditPrinciples = { nav.navigate(PrinciplesEditRoute) },
+                        onNewTraining = { nav.navigate(TrainingEditRoute(null)) },
+                    )
+                }
                 composable<PrinciplesEditRoute> { PrinciplesEditor(state, onDone = { nav.popBackStack() }) }
                 composable<TrainingsRoute> {
                     TrainingsScreen(

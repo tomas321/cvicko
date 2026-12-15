@@ -77,14 +77,13 @@ interface CvickoDao {
     @Query("UPDATE report SET deleted = 1, updatedAt = :now WHERE id = :id") suspend fun deleteReport(id: String, now: Long)
     @Query("UPDATE plan_day SET trainingId = NULL, updatedAt = :now WHERE trainingId = :trainingId") suspend fun clearPlanFor(trainingId: String, now: Long)
 
-    /** Prvé spustenie: prvotný obsah, zásady a dátum prvého spustenia. */
+    /**
+     * Prvé spustenie: len vstavané aktivity a knižnica cvikov a dátum prvého spustenia.
+     * Tréningy, týždenný plán ani zásady sa nevkladajú, používateľ si ich zostaví sám.
+     */
     @Transaction
-    suspend fun seed(content: Seed.Content, principles: String, startDate: String) {
-        upsertActivities(content.activities + Seed.libraryActivities(content.activities.map { it.name }))
-        upsertTrainings(content.trainings)
-        upsertItems(content.items)
-        upsertPlanDays(content.plan)
-        upsertSetting(Setting(SettingKeys.PRINCIPLES, principles))
+    suspend fun seed(activities: List<Activity>, startDate: String) {
+        upsertActivities(activities + Seed.libraryActivities(activities.map { it.name }))
         upsertSetting(Setting(SettingKeys.START_DATE, startDate))
         upsertSetting(Setting(SettingKeys.LIBRARY_VERSION, Seed.LIBRARY_VERSION.toString()))
     }

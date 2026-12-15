@@ -65,6 +65,15 @@ fun TrainingsScreen(state: AppState, onEditTraining: (String?) -> Unit, onEditAc
         }
         if (!showActivities) {
             val list = j.trainings.values.filter { showArchived || !it.archived }.sortedBy { it.name }
+            if (list.isEmpty()) item {
+                SectionCard {
+                    Text("Zatiaľ nemáš žiadny tréning", style = MaterialTheme.typography.titleMedium)
+                    Muted(
+                        "Tréning je skupina cvikov, ktoré robíš spolu, napríklad „Sila – celé telo“ alebo „Plávanie“. " +
+                            "Cviky si vyberieš z pripravenej knižnice v záložke Aktivity alebo si pridáš vlastné.",
+                    )
+                }
+            }
             items(list, key = { it.id }) { t ->
                 SectionCard(Modifier.clickable { onEditTraining(t.id) }) {
                     Text("${t.icon} ${t.name}" + if (t.archived) " (archív)" else "", style = MaterialTheme.typography.titleMedium)

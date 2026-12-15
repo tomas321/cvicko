@@ -16,6 +16,9 @@ import sk.cvicko.data.Muscle.TRICEPS
 /**
  * Prvotný obsah appky. Kardio, zábava a plán sú prevzaté zo `server/app/seed.py`,
  * silové tréningy A/B sú nové: len jednoručky, bez coru (ten rieši kruhový tréning) a bez mŕtveho ťahu.
+ *
+ * Nová inštalácia dostane len aktivity ([activities] a [library]). Tréningy, plán a zásady ([trainings],
+ * [plan], [principles]) sú ukážkový program: do databázy sa nevkladajú, používateľ si tréningy zostaví sám.
  */
 object Seed {
     data class A(val key: String, val icon: String, val name: String, val kind: Kind, val unit: RepUnit, val increment: Double, val target: String, val description: String)
