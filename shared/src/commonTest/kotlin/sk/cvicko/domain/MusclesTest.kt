@@ -1,0 +1,112 @@
+package sk.cvicko.domain
+
+import kotlinx.datetime.LocalDate
+import sk.cvicko.data.Activity
+import sk.cvicko.data.Muscle
+import sk.cvicko.ui.BODY_BACK
+import sk.cvicko.ui.BODY_FRONT
+import sk.cvicko.ui.BODY_H
+import sk.cvicko.ui.BODY_OUTLINE
+import sk.cvicko.ui.BODY_W
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class MusclesTest {
+    private val muscles = mapOf(
+        "Drep / goblet drep" to setOf(Muscle.QUADS, Muscle.GLUTES),
+        "Tlaky na lavici" to setOf(Muscle.CHEST, Muscle.TRICEPS, Muscle.SHOULDERS),
+        "Príťahy činky v predklone" to setOf(Muscle.BACK, Muscle.BICEPS),
+        "Plank" to setOf(Muscle.CORE),
+        "Hip thrust" to setOf(Muscle.GLUTES, Muscle.HAMSTRINGS),
+        "Burpees" to setOf(Muscle.FULL_BODY),
+        // kardio sa nepočíta, ani keby malo partie
+        "Plávanie – intervaly" to setOf(Muscle.BACK, Muscle.SHOULDERS),
+    )
+
+    private fun Fixture.withMuscles(): Journal = Journal(
+        seed.activities.map { a -> muscles[a.name]?.let { a.copy(muscles = it) } ?: a },
+        seed.trainings, seed.items, seed.plan, sessions, entries, body, null, TZ, dayPlans,
+    )
+
+    @Test
+    fun sessionCountsLoggedSets() {
+        val f = Fixture()
+        val s = f.addSession(
+            "Sila A", WS,
+            listOf(
+                Triple("Drep / goblet drep", 80.0, 8.0),
+                Triple("Drep / goblet drep", 80.0, 8.0),
+                Triple("Tlaky na lavici", 70.0, 8.0),
+            ),
+        )
+        val c = f.withMuscles().sessionCoverage(s)
+        assertEquals(mapOf(Muscle.QUADS to 2, Muscle.GLUTES to 2, Muscle.CHEST to 1, Muscle.TRICEPS to 1, Muscle.SHOULDERS to 1), c.sets)
+        assertTrue(c.fullBody.isEmpty())
+        assertEquals(listOf(Muscle.BACK, Muscle.BICEPS, Muscle.FOREARMS, Muscle.CORE, Muscle.HAMSTRINGS, Muscle.CALVES), c.untrained)
+    }
+
+    @Test
+    fun weekSkipsCardioAndOtherWeeks() {
+        val f = serverFixture()
+        val c = f.withMuscles().weekCoverage(WS)
+        // Sila A (4 cviky × 1 séria) + Sila B (hip thrust), plávanie nie
+        assertEquals(2, c.sets[Muscle.GLUTES])
+        assertEquals(1, c.sets[Muscle.BACK])
+        assertEquals(1, c.sets[Muscle.CORE])
+        assertFalse(Muscle.CALVES in c.trained)
+    }
+
+    @Test
+    fun emptyWhenNothingTagged() {
+        val f = serverFixture()
+        val j = Journal(
+            f.seed.activities.map { it.copy(muscles = emptySet()) },
+            f.seed.trainings, f.seed.items, f.seed.plan, f.sessions, f.entries, f.body, null, TZ, f.dayPlans,
+        )
+        assertTrue(j.weekCoverage(WS).isEmpty)
+        assertEquals(emptyList(), j.muscleReportSection(WS))
+        assertEquals(j.buildReport(WS, LocalDate(2026, 12, 6)), j.buildAppReport(WS, LocalDate(2026, 12, 6)))
+    }
+
+    @Test
+    fun fullBodyIsListedSeparately() {
+        val c = activityCoverage(
+            listOf(
+                Activity(name = "Burpees", muscles = setOf(Muscle.FULL_BODY)),
+                Activity(name = "Výpady", muscles = setOf(Muscle.QUADS, Muscle.FULL_BODY)),
+            ),
+        )
+        assertEquals(listOf("Burpees", "Výpady"), c.fullBody)
+        assertEquals(setOf(Muscle.QUADS), c.trained)
+        assertContains(c.summary(), "Celé telo: Burpees, Výpady")
+    }
+
+    @Test
+    fun reportSectionAfterServerReport() {
+        val j = serverFixture().withMuscles()
+        val today = LocalDate(2026, 12, 6)
+        val server = j.buildReport(WS, today)
+        val app = j.buildAppReport(WS, today)
+        assertTrue(app.startsWith(server.trimEnd()))
+        assertEquals(
+            "## Partie svalov\n" +
+                "- Precvičené: Hrudník (1 séria), Chrbát (1 séria), Ramená (1 séria), Biceps (1 séria), Triceps (1 séria), " +
+                "Core a brucho (1 séria), Zadok (2 série), Predné stehná (1 séria), Zadné stehná (1 séria)\n" +
+                "- Bez cieleného tréningu: Predlaktia, Lýtka\n",
+            app.substring(server.trimEnd().length + 2),
+        )
+    }
+
+    @Test
+    fun everyMuscleHasAPlaceOnTheFigure() {
+        val drawn = (BODY_FRONT + BODY_BACK).mapNotNull { it.muscle }.toSet()
+        assertEquals(BODY_MUSCLES.toSet(), drawn)
+        for (s in BODY_OUTLINE + BODY_FRONT + BODY_BACK) {
+            assertTrue(s.left < s.right && s.top < s.bottom, "$s")
+            assertTrue(s.left >= 0f && s.right <= BODY_W && s.top >= 0f && s.bottom <= BODY_H, "$s")
+        }
+    }
+}

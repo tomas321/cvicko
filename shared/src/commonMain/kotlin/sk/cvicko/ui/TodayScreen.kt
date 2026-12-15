@@ -42,6 +42,7 @@ import sk.cvicko.domain.DAY_NAMES
 import sk.cvicko.domain.DAY_SHORT
 import sk.cvicko.domain.OffPlanDay
 import sk.cvicko.domain.SessionItem
+import sk.cvicko.domain.activityCoverage
 import sk.cvicko.domain.bestSet
 import sk.cvicko.domain.cardioText
 import sk.cvicko.domain.fmtDateShort
@@ -49,6 +50,7 @@ import sk.cvicko.domain.fmtNum
 import sk.cvicko.domain.hhmm
 import sk.cvicko.domain.parseNum
 import sk.cvicko.domain.plusDays
+import sk.cvicko.domain.sessionCoverage
 import sk.cvicko.domain.setText
 import sk.cvicko.domain.suggest
 import sk.cvicko.domain.toLocalDateTime
@@ -227,6 +229,13 @@ private fun ActiveSession(state: AppState, session: Session) {
         }
         items(cards, key = { it.activity.id }) { item -> ActivityCard(state, session, item) }
         item { AddActivity(state, cards.map { it.activity.id }.toSet()) { extra = extra + it } }
+        item {
+            // postava sa vypĺňa priebežne podľa zapísaných sérií
+            MuscleCoverageToggle(
+                state, j.sessionCoverage(session),
+                available = !activityCoverage(cards.map { it.activity }).isEmpty,
+            )
+        }
         item {
             OutlinedTextField(
                 value = note,

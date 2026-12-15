@@ -37,6 +37,7 @@ import sk.cvicko.domain.ReportSchedule
 import sk.cvicko.domain.fmtDate
 import sk.cvicko.domain.isoWeek
 import sk.cvicko.domain.plusDays
+import sk.cvicko.domain.weekCoverage
 
 @Composable
 fun ReportsScreen(state: AppState, onOpen: (String) -> Unit) {
@@ -139,6 +140,14 @@ fun ReportDetail(state: AppState, id: String, onBack: () -> Unit) {
             }) { Text("Kopírovať") }
         }
         SectionCard { MarkdownText(r.markdown) }
+        val coverage = state.journal.weekCoverage(LocalDate.parse(r.weekStart))
+        if (!coverage.isEmpty) {
+            // celý týždeň na jednej postave; text je v sekcii „Partie svalov“ reportu
+            SectionCard {
+                Text("Partie svalov za týždeň", style = MaterialTheme.typography.titleSmall)
+                BodyFigure(coverage, Modifier.fillMaxWidth())
+            }
+        }
         TextButton(onClick = { confirmDelete = true }) { Text("Zmazať report", color = StatusRed) }
         Spacer(Modifier.height(24.dp))
     }

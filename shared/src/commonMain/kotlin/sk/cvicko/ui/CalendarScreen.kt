@@ -47,6 +47,7 @@ import sk.cvicko.domain.MONTH_NAMES
 import sk.cvicko.domain.Status
 import sk.cvicko.domain.fmtDateShort
 import sk.cvicko.domain.plusDays
+import sk.cvicko.domain.sessionCoverage
 import sk.cvicko.domain.weekStart
 import sk.cvicko.domain.weekdayIndex
 
@@ -267,6 +268,7 @@ private fun DayDetail(state: AppState, day: CalendarDay, today: LocalDate, onEdi
                 }
             }
             if (s.session.note.isNotEmpty()) Muted("Poznámka: ${s.session.note}")
+            MuscleCoverageToggle(state, state.journal.sessionCoverage(s.session))
             // prebiehajúci tréning sa upravuje na obrazovke Dnes
             if (s.finished) TextButton(onClick = { onEdit(s.session.id, day.date) }) { Text("✎ Upraviť") }
         }

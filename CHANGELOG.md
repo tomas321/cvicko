@@ -29,6 +29,13 @@ GitHub Release are taken from the matching section below.
   days are read-only; changing one needs confirming a warning first. The
   choice is saved for that day only, shown on the Today screen, in reminders and in the
   weekly report, and changed days have a highlighted date (database version 3).
+- Optional muscle coverage for strength workouts: a simple body figure (front and back)
+  fills the muscle areas a workout trains. It is hidden behind "▸ Partie svalov" in the
+  workout editor (planned areas), the live workout and the calendar day detail (logged
+  sets), and the choice to show it is remembered. "Celé telo" activities tint the whole
+  figure lightly. The weekly report shows one combined figure for the week and a
+  "Partie svalov" section listing trained areas (with set counts) and areas without
+  targeted training. The rest of the report still matches the server output.
 
 ### Changed
 

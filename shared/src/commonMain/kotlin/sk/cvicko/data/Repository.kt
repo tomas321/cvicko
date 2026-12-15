@@ -10,7 +10,7 @@ import kotlinx.datetime.toLocalDateTime
 import sk.cvicko.domain.Journal
 import sk.cvicko.domain.ReportSchedule
 import sk.cvicko.domain.ScheduleDecision
-import sk.cvicko.domain.buildReport
+import sk.cvicko.domain.buildAppReport
 import sk.cvicko.domain.freezePastDays
 import sk.cvicko.domain.reportDecision
 import sk.cvicko.domain.weekStart
@@ -168,7 +168,7 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
 
     suspend fun generateReport(journal: Journal, anyDayOfWeek: LocalDate, auto: Boolean = false): Report {
         val ws = anyDayOfWeek.weekStart()
-        val md = journal.buildReport(ws, today())
+        val md = journal.buildAppReport(ws, today())
         val existing = dao.reportFor(ws.toString())
         val r = existing?.copy(markdown = md, createdAt = nowMs(), deleted = false, updatedAt = nowMs())
             ?: Report(weekStart = ws.toString(), markdown = md, auto = auto)

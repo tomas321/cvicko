@@ -205,4 +205,6 @@ object SettingKeys {
     const val REPORT_HOUR = "report_hour"
     /** Verzia knižnice bežných cvikov, ktorá už bola do databázy doplnená ([Seed.LIBRARY_VERSION]). */
     const val LIBRARY_VERSION = "library_version"
+    /** "1" = pri silových tréningoch ukazovať postavu s precvičenými partiami svalov. */
+    const val SHOW_MUSCLES = "show_muscles"
 }

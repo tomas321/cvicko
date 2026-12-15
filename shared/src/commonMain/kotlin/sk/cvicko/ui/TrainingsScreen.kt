@@ -39,6 +39,7 @@ import sk.cvicko.data.RepUnit
 import sk.cvicko.data.Training
 import sk.cvicko.data.TrainingItem
 import sk.cvicko.data.newId
+import sk.cvicko.domain.activityCoverage
 import sk.cvicko.domain.fmtNum
 import sk.cvicko.domain.parseNum
 
@@ -192,6 +193,8 @@ fun TrainingEditor(state: AppState, id: String?, onDone: () -> Unit) {
                 }
             }
         }
+        // čo tréning plánuje precvičiť (len silové aktivity s partiami)
+        MuscleCoverageToggle(state, activityCoverage(items.mapNotNull { j.activities[it.activityId] }), counts = false)
         if (original != null) {
             if (original.archived) {
                 TextButton(onClick = { state.launch { saveTraining(original.copy(archived = false), items.map {
