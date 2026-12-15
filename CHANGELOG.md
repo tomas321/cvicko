@@ -9,6 +9,18 @@ GitHub Release are taken from the matching section below.
 
 ## [Unreleased]
 
+### Added
+
+- Library of 16 common exercises with short descriptions (dumbbell squat, incline press,
+  barbell bench press, chest fly, lateral raise, shrugs, push-ups, pull-ups, dips, plank, burpees, running,
+  hiking, rowing machine, jump rope, stretching). They are not part of any workout and
+  can be added to one or logged outside the plan. Existing installs get them on the next
+  start, skipping any activity whose name already exists.
+- Muscle areas for activities (chest, back, shoulders, biceps, triceps, forearms, core,
+  glutes, quads, hamstrings, calves, full body). The activity list shows them and can be
+  filtered by one or more areas; the activity editor lets you pick them. Built-in
+  activities come tagged, including on existing installs (database version 2).
+
 ## [1.2.0-rc2] - 2026-12-09
 
 Second release candidate for 1.2.0, with the same app changes as 1.2.0-rc1.

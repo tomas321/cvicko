@@ -10,6 +10,8 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import androidx.room3.migration.Migration
+import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -20,6 +22,8 @@ class Converters {
     @ColumnTypeConverter fun keyToKind(s: String): Kind = Kind.of(s)
     @ColumnTypeConverter fun unitToKey(u: RepUnit): String = u.key
     @ColumnTypeConverter fun keyToUnit(s: String): RepUnit = RepUnit.of(s)
+    @ColumnTypeConverter fun musclesToKeys(m: Set<Muscle>): String = Muscle.format(m)
+    @ColumnTypeConverter fun keysToMuscles(s: String): Set<Muscle> = Muscle.parse(s)
 }
 
 /**
@@ -39,6 +43,7 @@ interface CvickoDao {
     @Query("SELECT * FROM setting WHERE deleted = 0") fun settings(): Flow<List<Setting>>
 
     @Query("SELECT COUNT(*) FROM activity") suspend fun activityCount(): Int
+    @Query("SELECT * FROM activity") suspend fun allActivities(): List<Activity>
     @Query("SELECT * FROM session WHERE id = :id") suspend fun session(id: String): Session?
     @Query("SELECT * FROM training_item WHERE trainingId = :trainingId AND deleted = 0")
     suspend fun itemsOf(trainingId: String): List<TrainingItem>
@@ -75,12 +80,25 @@ interface CvickoDao {
     /** Prvé spustenie: prvotný obsah, zásady a dátum prvého spustenia. */
     @Transaction
     suspend fun seed(content: Seed.Content, principles: String, startDate: String) {
-        upsertActivities(content.activities)
+        upsertActivities(content.activities + Seed.libraryActivities(content.activities.map { it.name }))
         upsertTrainings(content.trainings)
         upsertItems(content.items)
         upsertPlanDays(content.plan)
         upsertSetting(Setting(SettingKeys.PRINCIPLES, principles))
         upsertSetting(Setting(SettingKeys.START_DATE, startDate))
+        upsertSetting(Setting(SettingKeys.LIBRARY_VERSION, Seed.LIBRARY_VERSION.toString()))
+    }
+
+    /**
+     * Existujúca inštalácia: doplní nové cviky z knižnice, ktoré tam ešte nie sú (ani zmazané či archivované),
+     * a vstavaným aktivitám bez partií svalov doplní partie podľa seedu.
+     */
+    @Transaction
+    suspend fun addLibrary() {
+        val existing = allActivities()
+        upsertActivities(Seed.musclesForExisting(existing, nowMs()))
+        upsertActivities(Seed.libraryActivities(existing.map { it.name }))
+        upsertSetting(Setting(SettingKeys.LIBRARY_VERSION, Seed.LIBRARY_VERSION.toString()))
     }
 
     /** Uloží tréning a nahradí jeho položky (staré dostanú tombstone). */
@@ -111,7 +129,7 @@ interface CvickoDao {
         Activity::class, Training::class, TrainingItem::class, PlanDay::class, Session::class,
         Entry::class, BodyMeasurement::class, Report::class, Setting::class,
     ],
-    version = 1,
+    version = 2,
 )
 @ColumnTypeConverters(Converters::class)
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -127,8 +145,14 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 
 const val DB_NAME = "cvicko.db"
 
+/** 1 → 2: partie svalov pri aktivite. */
+val MIGRATION_1_2 = Migration(1, 2) { connection ->
+    connection.execSQL("ALTER TABLE activity ADD COLUMN muscles TEXT NOT NULL DEFAULT ''")
+}
+
 fun buildDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
     builder
+        .addMigrations(MIGRATION_1_2)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

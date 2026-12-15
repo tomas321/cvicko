@@ -33,7 +33,7 @@ Every table has:
 
 Tables:
 
-- **Activity** (an activity is one self-contained exercise: a lift, swimming, climbing…): name, icon (emoji), kind `strength | cardio | fun`, unit `reps | s`, weight increment (kg), default target, description, archived.
+- **Activity** (an activity is one self-contained exercise: a lift, swimming, climbing…): name, icon (emoji), kind `strength | cardio | fun`, unit `reps | s`, weight increment (kg), default target, description, muscle areas (one or more of chest, back, shoulders, biceps, triceps, forearms, core, glutes, quads, hamstrings, calves, full body), archived.
 - **Training**: name, icon, venue, description, archived.
 - **TrainingItem**: trainingId, activityId, position, target (e.g. `4×6–10`, `30–45 min`, `8–10× 100 m`), note.
 - **PlanDay**: day 0–6 (Mon–Sun), trainingId?, note.
@@ -59,9 +59,9 @@ Tables:
    - Monthly counts and day details on tap (activity by activity, dot, target, what was done).
 3. **Plan** (Plán): 7 days with a workout picker and a note; principles (Markdown, editable).
 4. **Workouts** (Tréningy)
-   - Toggle Workouts / Activities.
+   - Toggle Workouts / Activities. The activity list shows muscle areas and can be filtered by one or more of them (an activity matches if it has any selected area).
    - Workout editor: name, icon (emoji picker), venue, description, activities with target and note, order ↑↓.
-   - Activity editor. Deleting an item that is in use only archives it.
+   - Activity editor (including muscle areas). Deleting an item that is in use only archives it.
 5. **Progress** (Progres)
    - Body: weight and waist, charts, list of measurements.
    - Activity chart: strength = estimated 1RM (Epley) from the best set, without weight max reps or seconds; cardio = time and distance.

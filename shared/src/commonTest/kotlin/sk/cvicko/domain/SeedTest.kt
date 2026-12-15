@@ -1,6 +1,8 @@
 package sk.cvicko.domain
 
+import sk.cvicko.data.Activity
 import sk.cvicko.data.Kind
+import sk.cvicko.data.Muscle
 import sk.cvicko.data.Seed
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,5 +42,58 @@ class SeedTest {
         assertEquals("Sila B", byDay[3])
         assertEquals(null, byDay[4])
         assertEquals(6, byDay.values.count { it != null })
+    }
+
+    @Test
+    fun libraryAddsCommonExercisesWithoutDuplicatesOrDeadlift() {
+        val lib = Seed.libraryActivities(seed.activities.map { it.name })
+        assertEquals(Seed.library.size, lib.size)
+        assertTrue(lib.size in 10..20)
+        assertEquals(lib.size, lib.map { it.name.lowercase() }.toSet().size)
+        assertEquals(Seed.library.size, Seed.library.map { it.key }.toSet().size)
+        assertTrue(lib.all { it.description.isNotBlank() && it.defaultTarget.isNotBlank() })
+        assertTrue(lib.none { it.name.lowercase().contains("mŕtv") })
+        // silové s opakovaniami a váhou majú prírastok, s vlastnou váhou nie
+        assertTrue(lib.filter { it.kind == Kind.STRENGTH }.all { it.increment >= 0.0 })
+        assertTrue(lib.filter { it.kind != Kind.STRENGTH }.all { it.increment == 0.0 })
+    }
+
+    @Test
+    fun everyBuiltInActivityHasMuscles() {
+        val keys = (Seed.activities + Seed.library).map { it.key }.toSet()
+        assertEquals(keys, Seed.muscles.keys)
+        assertTrue(Seed.muscles.values.all { it.isNotEmpty() })
+        assertTrue((seed.activities + Seed.libraryActivities()).all { it.muscles.isNotEmpty() })
+        assertEquals(setOf(Muscle.CORE), Seed.libraryActivities().first { it.name == "Plank (doska)" }.muscles)
+    }
+
+    @Test
+    fun musclesRoundTripThroughDbFormat() {
+        val m = setOf(Muscle.TRICEPS, Muscle.CHEST)
+        assertEquals("chest,triceps", Muscle.format(m))
+        assertEquals(m, Muscle.parse("chest,triceps"))
+        assertEquals(emptySet(), Muscle.parse(""))
+        assertEquals(setOf(Muscle.BACK), Muscle.parse("back,unknown"))
+    }
+
+    @Test
+    fun existingInstallGetsMusclesOnlyForUntaggedBuiltIns() {
+        val existing = listOf(
+            Activity(name = "Goblet drep"),
+            Activity(name = "Kľuky", muscles = setOf(Muscle.CORE)),
+            Activity(name = "Môj cvik"),
+        )
+        val updated = Seed.musclesForExisting(existing, now = 42)
+        assertEquals(listOf("Goblet drep"), updated.map { it.name })
+        assertEquals(setOf(Muscle.QUADS, Muscle.GLUTES), updated.single().muscles)
+        assertEquals(42, updated.single().updatedAt)
+        assertEquals(existing[0].id, updated.single().id)
+    }
+
+    @Test
+    fun librarySkipsActivitiesTheUserAlreadyHas() {
+        val lib = Seed.libraryActivities(listOf("kľuky", " Beh ", "Môj cvik"))
+        assertEquals(Seed.library.size - 2, lib.size)
+        assertTrue(lib.none { it.name == "Kľuky" || it.name == "Beh" })
     }
 }

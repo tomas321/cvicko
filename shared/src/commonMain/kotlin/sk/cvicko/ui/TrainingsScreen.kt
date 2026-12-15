@@ -3,6 +3,7 @@ package sk.cvicko.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import sk.cvicko.data.Activity
 import sk.cvicko.data.Kind
+import sk.cvicko.data.Muscle
 import sk.cvicko.data.RepUnit
 import sk.cvicko.data.Training
 import sk.cvicko.data.TrainingItem
@@ -46,6 +48,8 @@ private val KIND_LABEL = mapOf(Kind.STRENGTH to "Sila", Kind.CARDIO to "Kardio",
 fun TrainingsScreen(state: AppState, onEditTraining: (String?) -> Unit, onEditActivity: (String?) -> Unit) {
     var showActivities by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    // vybrané partie svalov (kľúče); prázdne = bez filtra, inak aktivita musí mať aspoň jednu z nich
+    var muscleFilter by rememberSaveable { mutableStateOf(listOf<String>()) }
     val j = state.journal
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -70,16 +74,40 @@ fun TrainingsScreen(state: AppState, onEditTraining: (String?) -> Unit, onEditAc
             }
             item { Button(onClick = { onEditTraining(null) }, modifier = Modifier.fillMaxWidth()) { Text("+ Nový tréning") } }
         } else {
-            val list = j.activities.values.filter { showArchived || !it.archived }.sortedWith(compareBy({ it.kind }, { it.name }))
+            val selected = muscleFilter.mapNotNull { Muscle.of(it) }.toSet()
+            item {
+                MuscleChips(selected) { m ->
+                    muscleFilter = if (m.key in muscleFilter) muscleFilter - m.key else muscleFilter + m.key
+                }
+            }
+            val list = j.activities.values
+                .filter { showArchived || !it.archived }
+                .filter { selected.isEmpty() || it.muscles.any { m -> m in selected } }
+                .sortedWith(compareBy({ it.kind }, { it.name }))
+            if (list.isEmpty()) item { Muted("Žiadna aktivita pre vybrané partie.") }
             items(list, key = { it.id }) { a ->
                 SectionCard(Modifier.clickable { onEditActivity(a.id) }) {
                     Text("${a.icon} ${a.name}" + if (a.archived) " (archív)" else "", style = MaterialTheme.typography.titleMedium)
                     Muted(listOf(KIND_LABEL.getValue(a.kind), a.defaultTarget).filter { it.isNotEmpty() }.joinToString(" · "))
+                    if (a.muscles.isNotEmpty()) Muted("💪 " + musclesLabel(a.muscles))
                 }
             }
             item { Button(onClick = { onEditActivity(null) }, modifier = Modifier.fillMaxWidth()) { Text("+ Nová aktivita") } }
         }
         item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+/** Partie v poradí enumu, napr. "Hrudník, Triceps". */
+fun musclesLabel(muscles: Set<Muscle>): String = Muscle.entries.filter { it in muscles }.joinToString(", ") { it.label }
+
+/** Čipy všetkých partií svalov; [selected] sú zvýraznené. Slúži na filter aj v editore aktivity. */
+@Composable
+fun MuscleChips(selected: Set<Muscle>, onToggle: (Muscle) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Muscle.entries.forEach { m ->
+            FilterChip(selected = m in selected, onClick = { onToggle(m) }, label = { Text(m.label) })
+        }
     }
 }
 
@@ -192,6 +220,7 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
     var increment by remember(id) { mutableStateOf(fmtNum(original?.increment ?: 2.5, 2)) }
     var target by remember(id) { mutableStateOf(original?.defaultTarget.orEmpty()) }
     var description by remember(id) { mutableStateOf(original?.description.orEmpty()) }
+    var muscles by remember(id) { mutableStateOf(original?.muscles.orEmpty()) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     // prírastok používa len návrh progresie pri sériách s opakovaniami
@@ -207,7 +236,7 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
             name = name.trim(), icon = icon, kind = kind,
             repUnit = if (kind == Kind.STRENGTH) unit else RepUnit.REPS,
             increment = inc,
-            defaultTarget = target.trim(), description = description.trim(),
+            defaultTarget = target.trim(), description = description.trim(), muscles = muscles,
         )
         state.launch { saveActivity(a) }
         onDone()
@@ -232,6 +261,9 @@ fun ActivityEditor(state: AppState, id: String?, onDone: () -> Unit) {
                     FilterChip(selected = unit == RepUnit.SECONDS, onClick = { unit = RepUnit.SECONDS }, label = { Text("Sekundy") })
                 }
             }
+        }
+        Labeled("Partie svalov") {
+            MuscleChips(muscles) { m -> muscles = if (m in muscles) muscles - m else muscles + m }
         }
         if (weighted) {
             NumberField(

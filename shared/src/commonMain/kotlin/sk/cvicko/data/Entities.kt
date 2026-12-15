@@ -33,6 +33,35 @@ enum class RepUnit(val key: String) {
     }
 }
 
+/**
+ * Partia svalov, ktorú aktivita precvičuje. Aktivita môže mať viac partií; v DB sa ukladajú
+ * `key` hodnoty oddelené čiarkou (stĺpec `muscles`).
+ */
+enum class Muscle(val key: String, val label: String) {
+    CHEST("chest", "Hrudník"),
+    BACK("back", "Chrbát"),
+    SHOULDERS("shoulders", "Ramená"),
+    BICEPS("biceps", "Biceps"),
+    TRICEPS("triceps", "Triceps"),
+    FOREARMS("forearms", "Predlaktia"),
+    CORE("core", "Core a brucho"),
+    GLUTES("glutes", "Zadok"),
+    QUADS("quads", "Predné stehná"),
+    HAMSTRINGS("hamstrings", "Zadné stehná"),
+    CALVES("calves", "Lýtka"),
+    FULL_BODY("full_body", "Celé telo");
+
+    companion object {
+        fun of(key: String): Muscle? = entries.firstOrNull { it.key == key }
+
+        /** "chest,triceps" → {CHEST, TRICEPS}; neznáme kľúče sa ignorujú. */
+        fun parse(keys: String): Set<Muscle> = keys.split(',').mapNotNull { of(it.trim()) }.toSet()
+
+        /** Kľúče v poradí enumu, aby bol zápis stabilný. */
+        fun format(muscles: Set<Muscle>): String = entries.filter { it in muscles }.joinToString(",") { it.key }
+    }
+}
+
 @Entity(tableName = "activity")
 data class Activity(
     @PrimaryKey val id: String = newId(),
@@ -46,6 +75,8 @@ data class Activity(
     val archived: Boolean = false,
     val updatedAt: Long = nowMs(),
     val deleted: Boolean = false,
+    /** Precvičované partie svalov (DB verzia 2, migrácia [sk.cvicko.data.MIGRATION_1_2]). */
+    val muscles: Set<Muscle> = emptySet(),
 )
 
 @Entity(tableName = "training")
@@ -156,4 +187,6 @@ object SettingKeys {
     /** 0 = pondelok … 6 = nedeľa. */
     const val REPORT_WEEKDAY = "report_weekday"
     const val REPORT_HOUR = "report_hour"
+    /** Verzia knižnice bežných cvikov, ktorá už bola do databázy doplnená ([Seed.LIBRARY_VERSION]). */
+    const val LIBRARY_VERSION = "library_version"
 }

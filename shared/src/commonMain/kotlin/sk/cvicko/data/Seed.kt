@@ -1,5 +1,18 @@
 package sk.cvicko.data
 
+import sk.cvicko.data.Muscle.BACK
+import sk.cvicko.data.Muscle.BICEPS
+import sk.cvicko.data.Muscle.CALVES
+import sk.cvicko.data.Muscle.CHEST
+import sk.cvicko.data.Muscle.CORE
+import sk.cvicko.data.Muscle.FOREARMS
+import sk.cvicko.data.Muscle.FULL_BODY
+import sk.cvicko.data.Muscle.GLUTES
+import sk.cvicko.data.Muscle.HAMSTRINGS
+import sk.cvicko.data.Muscle.QUADS
+import sk.cvicko.data.Muscle.SHOULDERS
+import sk.cvicko.data.Muscle.TRICEPS
+
 /**
  * Prvotný obsah appky. Kardio, zábava a plán sú prevzaté zo `server/app/seed.py`,
  * silové tréningy A/B sú nové: len jednoručky, bez coru (ten rieši kruhový tréning) a bez mŕtveho ťahu.
@@ -52,6 +65,101 @@ object Seed {
         A("ski", "⛷️", "Lyžovanie / freestyle", Kind.FUN, RepUnit.REPS, 0.0, "",
             "Lyžiarsky deň nahrádza dlhú jazdu na bicykli."),
     )
+
+    /**
+     * Knižnica bežných cvikov: nie sú v žiadnom tréningu, dajú sa pridať do tréningu alebo mimo plánu.
+     * Pri novej inštalácii sa vložia spolu so seedom, v existujúcej inštalácii ich doplní
+     * [sk.cvicko.data.Repository.ensureSeeded] (len tie, ktorých názov ešte nie je v databáze).
+     * Pri pridaní ďalších cvikov zvýš [LIBRARY_VERSION].
+     */
+    const val LIBRARY_VERSION = 1
+
+    val library = listOf(
+        // silové s jednoručkami
+        A("db_squat", "🏋️", "Drep s jednoručkami", Kind.STRENGTH, RepUnit.REPS, 2.0, SETS,
+            "Jednoručky voľne pri bokoch, chodidlá na šírku ramien. Zadok dozadu, kolená smerom nad špičky, päty na zemi, chrbát rovný."),
+        A("db_incline", "🏋️", "Tlak s jednoručkami na šikmej lavičke", Kind.STRENGTH, RepUnit.REPS, 2.0, SETS,
+            "Lavička na 30–45°, lopatky stiahnuté. Jednoručky dole k hornej časti hrudníka, hore nad ramená. Váha jednej jednoručky."),
+        A("bb_bench", "🏋️", "Tlak s olympijskou osou na lavičke", Kind.STRENGTH, RepUnit.REPS, 2.5, SETS,
+            "Lopatky stiahnuté, chodidlá pevne na zemi. Os spúšťaj kontrolovane k spodku hrudníka, lakte asi 45° od tela. Zapisuj celkovú váhu vrátane osi (20 kg). Pri ťažkej váhe s dopomocou."),
+        A("db_fly", "🦋", "Rozpažovanie s jednoručkami na lavičke", Kind.STRENGTH, RepUnit.REPS, 1.0, SETS,
+            "V ľahu, lakte mierne pokrčené a pevné. Rozpaž len po úroveň ramien, cíť pretiahnutie hrudníka, hore oblúkom."),
+        A("lateral", "🦅", "Upažovanie s jednoručkami", Kind.STRENGTH, RepUnit.REPS, 1.0, SETS,
+            "V stoji, lakte mierne pokrčené. Upaž do výšky ramien bez hojdania trupom, dole pomaly. Ľahká váha stačí."),
+        A("shrug", "🤷", "Pokrčenie ramien s jednoručkami", Kind.STRENGTH, RepUnit.REPS, 2.0, SETS,
+            "Jednoručky pri bokoch, ruky vystreté. Ramená ťahaj rovno hore k ušiam, hore 1 s podrž, bez krúženia."),
+        // s vlastnou váhou
+        A("pushup", "🙌", "Kľuky", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×10–20",
+            "Dlane pod ramenami, telo v jednej línii od hlavy po päty. Hrudník takmer k zemi, lakte asi 45° od tela. Ľahšie z kolien."),
+        A("pullup", "🤸", "Zhyby na hrazde", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×5–10",
+            "Nadhmat o niečo širšie ako ramená. Z plného visu ťahaj bradu nad hrazdu, lopatky dole a k sebe, bez švihu."),
+        A("dips", "💪", "Kliky na bradlách", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×6–12",
+            "Ramená dole od uší, mierny predklon. Klesaj, kým lakte nie sú v 90°, a vytlač sa hore. Ľahšie na lavičke za chrbtom."),
+        // core a kondícia (na kruhový tréning, nie na silový)
+        A("plank", "🧱", "Plank (doska)", Kind.STRENGTH, RepUnit.SECONDS, 0.0, "3×30–60 s",
+            "Opora o predlaktia, lakte pod ramenami. Telo rovné, zadok a brucho zatnuté, neprehýbaj sa v krížoch. Patrí do kruhového tréningu."),
+        A("burpee", "🔥", "Angličáky (burpees)", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×10",
+            "Drep, dlane na zem, vyskoč nohami do kľuku, vráť nohy späť a vyskoč hore s rukami nad hlavou. Plynulo, ale technicky."),
+        // kardio
+        A("run", "🏃", "Beh", Kind.CARDIO, RepUnit.REPS, 0.0, "30–45 min",
+            "Väčšinou pokojným tempom, pri ktorom sa dá rozprávať. Krátky krok, dopad pod telo. Zapisuj čas a vzdialenosť."),
+        A("hike", "🥾", "Turistika / rýchla chôdza", Kind.CARDIO, RepUnit.REPS, 0.0, "1–3 h",
+            "Svižná chôdza alebo turistika do kopca. Nenáročné na kĺby, dobré na voľnejšie dni. Zapisuj čas a vzdialenosť."),
+        A("rower", "🚣", "Veslovací trenažér", Kind.CARDIO, RepUnit.REPS, 0.0, "20–30 min",
+            "Poradie: nohy, trup, ruky; späť naopak. Väčšinu sily daj z nôh, chrbát rovný. Zapisuj čas a vzdialenosť."),
+        A("rope", "🪢", "Švihadlo", Kind.CARDIO, RepUnit.REPS, 0.0, "10× 1 min, pauza 30 s",
+            "Skáč nízko na špičkách, švihaj zápästiami, nie celými rukami. Dobré na rozcvičku alebo krátke intervaly."),
+        // ostatné
+        A("stretch", "🧘", "Strečing a mobilita", Kind.FUN, RepUnit.REPS, 0.0, "10–20 min",
+            "Pomalé naťahovanie bez hmitania, každú polohu 30–60 s. Bedrá, hrudník, ramená a lýtka. Hodí sa po tréningu alebo vo voľný deň."),
+    )
+
+    /** Partie svalov pre vstavané aktivity a knižnicu (podľa kľúča). */
+    val muscles: Map<String, Set<Muscle>> = mapOf(
+        "goblet" to setOf(QUADS, GLUTES),
+        "db_bench" to setOf(CHEST, TRICEPS, SHOULDERS),
+        "hipthrust" to setOf(GLUTES, HAMSTRINGS),
+        "ohp" to setOf(SHOULDERS, TRICEPS),
+        "lunge" to setOf(QUADS, GLUTES),
+        "french" to setOf(TRICEPS),
+        "stepup" to setOf(QUADS, GLUTES),
+        "row1" to setOf(BACK, BICEPS),
+        "bulgar" to setOf(QUADS, GLUTES),
+        "reardelt" to setOf(SHOULDERS, BACK),
+        "calf" to setOf(CALVES),
+        "curl" to setOf(BICEPS, FOREARMS),
+        "swim_int" to setOf(FULL_BODY),
+        "swim_easy" to setOf(FULL_BODY),
+        "bike_long" to setOf(QUADS, GLUTES, CALVES),
+        "circuit" to setOf(FULL_BODY, CORE),
+        "climb" to setOf(BACK, FOREARMS, BICEPS),
+        "ski" to setOf(QUADS, GLUTES),
+        "db_squat" to setOf(QUADS, GLUTES),
+        "db_incline" to setOf(CHEST, SHOULDERS, TRICEPS),
+        "bb_bench" to setOf(CHEST, TRICEPS, SHOULDERS),
+        "db_fly" to setOf(CHEST),
+        "lateral" to setOf(SHOULDERS),
+        "shrug" to setOf(BACK, FOREARMS),
+        "pushup" to setOf(CHEST, TRICEPS, SHOULDERS),
+        "pullup" to setOf(BACK, BICEPS, FOREARMS),
+        "dips" to setOf(TRICEPS, CHEST),
+        "plank" to setOf(CORE),
+        "burpee" to setOf(FULL_BODY),
+        "run" to setOf(QUADS, HAMSTRINGS, CALVES),
+        "hike" to setOf(QUADS, GLUTES, CALVES),
+        "rower" to setOf(FULL_BODY, BACK),
+        "rope" to setOf(CALVES),
+        "stretch" to setOf(FULL_BODY),
+    )
+
+    /** Vstavané aktivity bez partií, ktorým ich vieme doplniť podľa názvu (pre existujúce inštalácie). */
+    fun musclesForExisting(existing: List<Activity>, now: Long): List<Activity> {
+        val byName = (activities + library).associate { it.name.lowercase() to muscles[it.key].orEmpty() }
+        return existing.mapNotNull { a ->
+            val m = byName[a.name.trim().lowercase()]
+            if (a.muscles.isEmpty() && !m.isNullOrEmpty()) a.copy(muscles = m, updatedAt = now) else null
+        }
+    }
 
     val trainings = listOf(
         T("sila_a", "🏋️", "Sila A", "Fitko",
@@ -122,6 +230,18 @@ object Seed {
         val plan: List<PlanDay>,
     )
 
+    /** Cviky z [library], ktorých názov (bez ohľadu na veľkosť písmen) ešte nie je v [existingNames]. */
+    fun libraryActivities(existingNames: Collection<String> = emptyList()): List<Activity> {
+        val taken = existingNames.map { it.trim().lowercase() }.toSet()
+        return library.filter { it.name.lowercase() !in taken }.map {
+            Activity(
+                name = it.name, icon = it.icon, kind = it.kind, repUnit = it.unit,
+                increment = it.increment, defaultTarget = it.target, description = it.description,
+                muscles = muscles[it.key].orEmpty(),
+            )
+        }
+    }
+
     /** Entity s novými UUID. */
     fun build(
         activities: List<A> = this.activities,
@@ -135,6 +255,7 @@ object Seed {
                 Activity(
                     id = actIds.getValue(it.key), name = it.name, icon = it.icon, kind = it.kind, repUnit = it.unit,
                     increment = it.increment, defaultTarget = it.target, description = it.description,
+                    muscles = muscles[it.key].orEmpty(),
                 )
             },
             trainings = trainings.map {
