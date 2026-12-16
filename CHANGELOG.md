@@ -43,6 +43,11 @@ GitHub Release are taken from the matching section below.
   tagged with the precise area (rows: lats and upper back; pull-ups and climbing: lats;
   shrugs: upper back; reverse flyes: rear delts and upper back). On existing installs
   this applies only to built-in exercises whose areas were not changed by hand.
+- 12 more exercises in the library, so every muscle area has at least three strength
+  exercises: chest-supported dumbbell row, dumbbell pullover, band face pull, back
+  extensions, superman, lying dumbbell leg curl, single-leg bridge with heel on the bench,
+  single-leg calf raise, seated calf raise, side plank, dead bug and bird dog. Existing
+  installs get them on the next start.
 
 ### Changed
 

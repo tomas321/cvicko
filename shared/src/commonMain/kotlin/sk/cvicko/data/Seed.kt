@@ -10,6 +10,7 @@ import sk.cvicko.data.Muscle.FULL_BODY
 import sk.cvicko.data.Muscle.GLUTES
 import sk.cvicko.data.Muscle.HAMSTRINGS
 import sk.cvicko.data.Muscle.LATS
+import sk.cvicko.data.Muscle.LOWER_BACK
 import sk.cvicko.data.Muscle.QUADS
 import sk.cvicko.data.Muscle.REAR_DELTS
 import sk.cvicko.data.Muscle.SHOULDERS
@@ -101,11 +102,36 @@ object Seed {
             "Nadhmat o niečo širšie ako ramená. Z plného visu ťahaj bradu nad hrazdu, lopatky dole a k sebe, bez švihu."),
         A("dips", "💪", "Kliky na bradlách", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×6–12",
             "Ramená dole od uší, mierny predklon. Klesaj, kým lakte nie sú v 90°, a vytlač sa hore. Ľahšie na lavičke za chrbtom."),
+        // chrbát, zadné ramená, zadné stehná a lýtka (knižnica verzie 2: aspoň 3 cviky na každú partiu)
+        A("chest_row", "🏋️", "Príťah jednoručiek v ľahu na šikmej lavičke", Kind.STRENGTH, RepUnit.REPS, 2.0, SETS,
+            "Lavička na 30–45°, ľahni si na ňu bruchom. Ťahaj jednoručky k bokom, lopatky k sebe, dole plne vystri. Chrbát nič nedrží. Váha jednej jednoručky."),
+        A("pullover", "🏋️", "Pullover s jednoručkou", Kind.STRENGTH, RepUnit.REPS, 2.0, SETS,
+            "V ľahu na lavičke drž jednoručku oboma rukami nad hrudníkom. S mierne pokrčenými lakťami ju veď oblúkom za hlavu, kým cítiš pretiahnutie, a späť nad hrudník."),
+        A("face_pull", "🎯", "Face pull s odporovou gumou", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×12–15",
+            "Gumu uchyť vo výške tváre. Ťahaj konce k očiam, lakte vysoko a od seba, na konci stiahni lopatky. Pomaly späť."),
+        A("hyperext", "🔙", "Hyperextenzie (spätné zdvihy trupu)", Kind.STRENGTH, RepUnit.REPS, 2.0, "3×10–15",
+            "Na lavici na hyperextenzie alebo v ľahu na bruchu cez fitloptu. Trup spúšťaj s rovným chrbtom a dvíhaj len po líniu s nohami, neprehýbaj sa. Záťaž je jednoručka pri hrudníku, začni bez nej."),
+        A("superman", "🦸", "Superman", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×10–12",
+            "V ľahu na bruchu, ruky vpred. Naraz zdvihni ruky, hrudník a nohy pár centimetrov od zeme, 2 s podrž a pomaly dole. Krk drž v predĺžení chrbta."),
+        A("leg_curl", "🦵", "Zakopávanie s jednoručkou v ľahu", Kind.STRENGTH, RepUnit.REPS, 1.0, SETS,
+            "V ľahu na bruchu na lavičke, jednoručku pevne drž medzi chodidlami. Pritiahni päty k zadku a pomaly späť, boky ostávajú na lavičke. Stačí ľahká váha."),
+        A("bridge_1leg", "🌉", "Mostík jednonož s pätou na lavičke", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×8–12",
+            "V ľahu na chrbte, päta jednej nohy na lavičke, druhá noha hore. Vytlač boky hore cez pätu, hore 1 s podrž. Opakovania na každú nohu."),
+        A("calf_1leg", "🦶", "Výpony jednonož na schodíku", Kind.STRENGTH, RepUnit.REPS, 1.0, SETS,
+            "Špička jednej nohy na hrane schodíka, rukou sa pridrž. Plný rozsah, hore 1 s podrž. Jednoručka v ruke na strane nohy. Opakovania na každú nohu."),
+        A("calf_seated", "🦶", "Výpony v sede s jednoručkou", Kind.STRENGTH, RepUnit.REPS, 2.0, SETS,
+            "V sede na lavičke, špičky na kotúči, jednoručka položená na kolenách. Päty dole do strečingu a hore na 1 s. Precvičí hlavne spodný lýtkový sval."),
         // core a kondícia (na kruhový tréning, nie na silový)
         A("plank", "🧱", "Plank (doska)", Kind.STRENGTH, RepUnit.SECONDS, 0.0, "3×30–60 s",
             "Opora o predlaktia, lakte pod ramenami. Telo rovné, zadok a brucho zatnuté, neprehýbaj sa v krížoch. Patrí do kruhového tréningu."),
         A("burpee", "🔥", "Angličáky (burpees)", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×10",
             "Drep, dlane na zem, vyskoč nohami do kľuku, vráť nohy späť a vyskoč hore s rukami nad hlavou. Plynulo, ale technicky."),
+        A("side_plank", "📐", "Bočný plank", Kind.STRENGTH, RepUnit.SECONDS, 0.0, "3×20–40 s",
+            "Opora o predlaktie, lakeť pod ramenom, telo v jednej línii a boky hore. Zapisuj čas na jednu stranu. Patrí do kruhového tréningu."),
+        A("dead_bug", "🐞", "Dead bug", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×8–10",
+            "V ľahu na chrbte, ruky hore, kolená v 90°. Spodný chrbát pritlačený k zemi, pomaly vystri opačnú ruku a nohu a vráť sa. Opakovania na každú stranu."),
+        A("bird_dog", "🐕", "Bird dog", Kind.STRENGTH, RepUnit.REPS, 0.0, "3×8–10",
+            "Na štyroch, chrbát rovný. Vystri opačnú ruku a nohu do línie s trupom, 2 s podrž, panva sa nehýbe. Opakovania na každú stranu."),
         // kardio
         A("run", "🏃", "Beh", Kind.CARDIO, RepUnit.REPS, 0.0, "30–45 min",
             "Väčšinou pokojným tempom, pri ktorom sa dá rozprávať. Krátky krok, dopad pod telo. Zapisuj čas a vzdialenosť."),
@@ -150,6 +176,18 @@ object Seed {
         "pullup" to setOf(LATS, BICEPS, FOREARMS),
         "dips" to setOf(TRICEPS, CHEST),
         "plank" to setOf(CORE),
+        "chest_row" to setOf(LATS, TRAPS, REAR_DELTS),
+        "pullover" to setOf(LATS, CHEST),
+        "face_pull" to setOf(REAR_DELTS, TRAPS),
+        "hyperext" to setOf(LOWER_BACK, GLUTES, HAMSTRINGS),
+        "superman" to setOf(LOWER_BACK, GLUTES),
+        "leg_curl" to setOf(HAMSTRINGS),
+        "bridge_1leg" to setOf(HAMSTRINGS, GLUTES),
+        "calf_1leg" to setOf(CALVES),
+        "calf_seated" to setOf(CALVES),
+        "side_plank" to setOf(CORE),
+        "dead_bug" to setOf(CORE),
+        "bird_dog" to setOf(CORE, LOWER_BACK),
         "burpee" to setOf(FULL_BODY),
         "run" to setOf(QUADS, HAMSTRINGS, CALVES),
         "hike" to setOf(QUADS, GLUTES, CALVES),

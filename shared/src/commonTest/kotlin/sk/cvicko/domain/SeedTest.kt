@@ -48,7 +48,7 @@ class SeedTest {
     fun libraryAddsCommonExercisesWithoutDuplicatesOrDeadlift() {
         val lib = Seed.libraryActivities(seed.activities.map { it.name })
         assertEquals(Seed.library.size, lib.size)
-        assertTrue(lib.size in 10..20)
+        assertTrue(lib.size in 10..40)
         assertEquals(lib.size, lib.map { it.name.lowercase() }.toSet().size)
         assertEquals(Seed.library.size, Seed.library.map { it.key }.toSet().size)
         assertTrue(lib.all { it.description.isNotBlank() && it.defaultTarget.isNotBlank() })
@@ -101,6 +101,15 @@ class SeedTest {
         val updated = Seed.musclesForExisting(existing, now = 42)
         assertEquals(listOf("Zhyby na hrazde"), updated.map { it.name })
         assertEquals(setOf(Muscle.LATS, Muscle.BICEPS, Muscle.FOREARMS), updated.single().muscles)
+    }
+
+    @Test
+    fun everyMuscleAreaHasAtLeastThreeStrengthExercises() {
+        val strength = (Seed.activities + Seed.library).filter { it.kind == Kind.STRENGTH }
+        for (m in BODY_MUSCLES) {
+            val names = strength.filter { m in Muscle.expand(Seed.muscles[it.key].orEmpty()) }.map { it.name }
+            assertTrue(names.size >= 3, "${m.label}: $names")
+        }
     }
 
     @Test
