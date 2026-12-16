@@ -93,11 +93,36 @@ class MusclesTest {
         assertTrue(app.startsWith(server.trimEnd()))
         assertEquals(
             "## Partie svalov\n" +
-                "- Precvičené: Hrudník (1 séria), Chrbát (1 séria), Ramená (1 séria), Biceps (1 séria), Triceps (1 séria), " +
-                "Core a brucho (1 séria), Zadok (2 série), Predné stehná (1 séria), Zadné stehná (1 séria)\n" +
-                "- Bez cieleného tréningu: Predlaktia, Lýtka\n",
+                "- Precvičené: 🟢 Hrudník 1× (1 séria), 🟢 Chrbát 1× (1 séria), 🟢 Ramená 1× (1 séria), " +
+                "🟢 Biceps 1× (1 séria), 🟢 Triceps 1× (1 séria), 🟢 Core a brucho 1× (1 séria), " +
+                "🟠 Zadok 2× (2 série), 🟢 Predné stehná 1× (1 séria), 🟢 Zadné stehná 1× (1 séria)\n" +
+                "- Bez cieleného tréningu: Predlaktia, Lýtka\n" +
+                "- Farba = počet aktivít na partiu (série sa nerátajú): 🟢 1 · 🟠 2 · 🔴 3 a viac\n",
             app.substring(server.trimEnd().length + 2),
         )
+    }
+
+    @Test
+    fun semaphoreCountsActivitiesNotSets() {
+        val f = Fixture()
+        val bench = Triple<String, Double?, Double>("Tlaky na lavici", 70.0, 8.0)
+        val row = Triple<String, Double?, Double>("Príťahy činky v predklone", 60.0, 10.0)
+        f.addSession("Sila A", WS, listOf(bench, bench, bench, row)) // 3 série = 1 zásah hrudníka
+        f.addSession("Sila B", WS.plusDays(3), listOf(bench, Triple("Hip thrust", 60.0, 10.0)))
+        f.addSession("Sila B", WS.plusDays(7), listOf(bench)) // ďalší týždeň
+        val j = f.withMuscles()
+        val c = j.weekCoverage(WS)
+        assertEquals(4, c.sets[Muscle.CHEST])
+        assertEquals(2, c.hits[Muscle.CHEST])
+        assertEquals(Status.ORANGE, c.load(Muscle.CHEST))
+        assertEquals(Status.GREEN, c.load(Muscle.BACK))
+        assertEquals(null, c.load(Muscle.CALVES))
+        // dve rôzne aktivity na hrudník v jednom tréningu = 2, tri = červená
+        val chest = setOf(Muscle.CHEST)
+        val one = activityCoverage(listOf(Activity(name = "Tlak s osou", muscles = chest), Activity(name = "Tlak s jednoručkami", muscles = chest)))
+        assertEquals(Status.ORANGE, one.load(Muscle.CHEST))
+        val three = activityCoverage(listOf("A", "B", "C").map { Activity(name = it, muscles = chest) })
+        assertEquals(Status.RED, three.load(Muscle.CHEST))
     }
 
     @Test

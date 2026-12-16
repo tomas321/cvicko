@@ -33,9 +33,10 @@ GitHub Release are taken from the matching section below.
   fills the muscle areas a workout trains. It is hidden behind "▸ Partie svalov" in the
   workout editor (planned areas), the live workout and the calendar day detail (logged
   sets), and the choice to show it is remembered. "Celé telo" activities tint the whole
-  figure lightly. The weekly report shows one combined figure for the week and a
-  "Partie svalov" section listing trained areas (with set counts) and areas without
-  targeted training. The rest of the report still matches the server output.
+  figure lightly. The weekly report shows one combined figure for the week, colored by
+  how many activities trained each area that week (green 1, orange 2, red 3 or more;
+  each activity counts once per workout, sets don't add up), and a "Partie svalov"
+  section listing trained areas (with the same color, activity and set counts) and areas without targeted training. The rest of the report still matches the server output.
 
 ### Changed
 

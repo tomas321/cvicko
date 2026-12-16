@@ -145,7 +145,7 @@ fun ReportDetail(state: AppState, id: String, onBack: () -> Unit) {
             // celý týždeň na jednej postave; text je v sekcii „Partie svalov“ reportu
             SectionCard {
                 Text("Partie svalov za týždeň", style = MaterialTheme.typography.titleSmall)
-                BodyFigure(coverage, Modifier.fillMaxWidth())
+                BodyFigure(coverage, Modifier.fillMaxWidth(), semaphore = true)
             }
         }
         TextButton(onClick = { confirmDelete = true }) { Text("Zmazať report", color = StatusRed) }

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import sk.cvicko.data.SettingKeys
 import sk.cvicko.domain.MuscleCoverage
+import sk.cvicko.domain.Status
 
 private fun DrawScope.shape(s: BodyShape, color: Color, scale: Float, dx: Float) {
     val topLeft = Offset(dx + s.left * scale, s.top * scale)
@@ -39,9 +40,10 @@ private fun DrawScope.shape(s: BodyShape, color: Color, scale: Float, dx: Float)
 /**
  * Postava spredu a zozadu; precvičené partie sú vyplnené farbou témy.
  * Pri aktivite „Celé telo“ sa jemne zafarbia aj ostatné partie.
+ * [semaphore] (týždenný report): farba podľa počtu aktivít na partiu – 1 zelená, 2 oranžová, 3+ červená.
  */
 @Composable
-fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier) {
+fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier, semaphore: Boolean = false) {
     val outline = MaterialTheme.colorScheme.surfaceVariant
     val idle = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val trained = MaterialTheme.colorScheme.primary
@@ -55,8 +57,10 @@ fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier) {
                 val dx = offsetX + i * (BODY_W + gap) * scale
                 BODY_OUTLINE.forEach { shape(it, outline, scale, dx) }
                 regions.forEach { r ->
+                    val load = r.muscle?.let { coverage.load(it) }
                     val color = when {
-                        r.muscle != null && r.muscle in coverage.trained -> trained
+                        load != null && semaphore -> load.color()
+                        load != null -> trained
                         coverage.fullBody.isNotEmpty() -> light
                         else -> idle
                     }
@@ -69,7 +73,13 @@ fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Muted("Zozadu") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            LegendDot(trained, "precvičené")
+            if (semaphore) {
+                LegendDot(Status.GREEN.color(), "1 aktivita")
+                LegendDot(Status.ORANGE.color(), "2")
+                LegendDot(Status.RED.color(), "3 a viac")
+            } else {
+                LegendDot(trained, "precvičené")
+            }
             if (coverage.fullBody.isNotEmpty()) LegendDot(light, "celé telo")
             LegendDot(idle, "bez tréningu")
         }

@@ -19,6 +19,11 @@ data class MuscleCoverage(
     val sets: Map<Muscle, Int>,
     /** Aktivity označené „Celé telo“ (napr. angličáky), v poradí prvého výskytu. */
     val fullBody: List<String> = emptyList(),
+    /**
+     * Koľkokrát partiu zasiahla nejaká aktivita: každá aktivita v každom tréningu raz,
+     * bez ohľadu na počet sérií (tlak s osou + tlak s jednoručkami = 2).
+     */
+    val hits: Map<Muscle, Int> = sets.mapValues { 1 },
 ) {
     val trained: Set<Muscle> get() = sets.keys
     val isEmpty: Boolean get() = sets.isEmpty() && fullBody.isEmpty()
@@ -26,13 +31,33 @@ data class MuscleCoverage(
     /** Partie bez cieleného tréningu v poradí enumu. */
     val untrained: List<Muscle> get() = BODY_MUSCLES.filter { it !in sets }
 
-    /** Krátky text k postave, napr. pod obrázkom alebo v reporte; [counts] = s počtom sérií. */
-    fun summary(counts: Boolean = true): List<String> {
+    /**
+     * Semafor týždenného reportu podľa [hits]: 1 aktivita 🟢, 2 🟠, 3 a viac 🔴.
+     * null = partia sa neprecvičila.
+     */
+    fun load(m: Muscle): Status? = when (hits[m] ?: 0) {
+        0 -> null
+        1 -> Status.GREEN
+        2 -> Status.ORANGE
+        else -> Status.RED
+    }
+
+    /**
+     * Krátky text k postave, napr. pod obrázkom alebo v reporte; [counts] = s počtom sérií,
+     * [semaphore] = aj s počtom aktivít a farbou ako na postave v reporte.
+     */
+    fun summary(counts: Boolean = true, semaphore: Boolean = false): List<String> {
         if (isEmpty) return listOf("Zatiaľ bez zapísanej silovej série.")
         val out = mutableListOf<String>()
         if (sets.isNotEmpty()) {
-            out += "Precvičené: " + BODY_MUSCLES.filter { it in sets }
-                .joinToString(", ") { if (counts) "${it.label} (${setsWord(sets.getValue(it))})" else it.label }
+            out += "Precvičené: " + BODY_MUSCLES.filter { it in sets }.joinToString(", ") { m ->
+                val n = sets.getValue(m)
+                when {
+                    semaphore -> "${load(m)?.dot.orEmpty()} ${m.label} ${hits[m] ?: 0}× (${setsWord(n)})"
+                    counts -> "${m.label} (${setsWord(n)})"
+                    else -> m.label
+                }
+            }
         }
         if (fullBody.isNotEmpty()) out += "Celé telo: " + fullBody.joinToString(", ")
         if (untrained.isNotEmpty()) {
@@ -56,14 +81,26 @@ fun setsWord(n: Int): String = "$n " + when {
 private class CoverageBuilder {
     val sets = mutableMapOf<Muscle, Int>()
     val fullBody = mutableListOf<String>()
+    /** Zásahy partií: aktivita v tréningu sa počíta raz, nech má koľkokoľvek sérií. */
+    val hits = mutableMapOf<Muscle, Int>()
+    private val seen = mutableSetOf<String>()
 
-    fun add(a: Activity, count: Int) {
+    fun add(a: Activity, count: Int, workout: String) {
         if (a.kind != Kind.STRENGTH || count <= 0) return
         if (Muscle.FULL_BODY in a.muscles && a.name !in fullBody) fullBody += a.name
-        for (m in a.muscles) if (m != Muscle.FULL_BODY) sets[m] = (sets[m] ?: 0) + count
+        val first = seen.add("$workout/${a.id}")
+        for (m in a.muscles) {
+            if (m == Muscle.FULL_BODY) continue
+            sets[m] = (sets[m] ?: 0) + count
+            if (first) hits[m] = (hits[m] ?: 0) + 1
+        }
     }
 
-    fun build() = MuscleCoverage(sets.toMap(), fullBody.toList())
+    fun build() = MuscleCoverage(
+        sets.toMap(),
+        fullBody.toList(),
+        hits.toMap(),
+    )
 }
 
 /** Silové aktivity šablóny tréningu (čo tréning plánuje precvičiť); počíta sa 1 za aktivitu. */
@@ -74,7 +111,7 @@ fun Journal.trainingCoverage(trainingId: String?): MuscleCoverage = activityCove
 /** To isté pre ľubovoľný zoznam aktivít, napr. neuložený editor tréningu. */
 fun activityCoverage(list: List<Activity>): MuscleCoverage {
     val b = CoverageBuilder()
-    list.distinctBy { it.id }.forEach { b.add(it, 1) }
+    list.distinctBy { it.id }.forEach { b.add(it, 1, "") }
     return b.build()
 }
 
@@ -83,7 +120,7 @@ fun Journal.sessionsCoverage(list: List<Session>): MuscleCoverage {
     val b = CoverageBuilder()
     for (s in list) {
         sessionEntries(s.id).filter { it.reps != null }.groupBy { it.activityId }.forEach { (aid, sets) ->
-            activities[aid]?.let { b.add(it, sets.size) }
+            activities[aid]?.let { b.add(it, sets.size, s.id) }
         }
     }
     return b.build()
@@ -104,7 +141,8 @@ fun Journal.weekCoverage(ws: LocalDate): MuscleCoverage {
 fun Journal.muscleReportSection(ws: LocalDate): List<String> {
     val c = weekCoverage(ws)
     if (c.isEmpty) return emptyList()
-    return listOf("## Partie svalov") + c.summary().map { "- $it" }
+    return listOf("## Partie svalov") + c.summary(semaphore = true).map { "- $it" } +
+        "- Farba = počet aktivít na partiu (série sa nerátajú): 🟢 1 · 🟠 2 · 🔴 3 a viac"
 }
 
 /** Report v appke: [buildReport] (zhodný so serverom) a za ním [muscleReportSection]. */
