@@ -90,9 +90,11 @@ fun TrainingsScreen(state: AppState, onEditTraining: (String?) -> Unit, onEditAc
                     muscleFilter = if (m.key in muscleFilter) muscleFilter - m.key else muscleFilter + m.key
                 }
             }
+            // „Celý chrbát“ nájde aj cviky na časti chrbta a naopak
+            val wanted = Muscle.expand(selected)
             val list = j.activities.values
                 .filter { showArchived || !it.archived }
-                .filter { selected.isEmpty() || it.muscles.any { m -> m in selected } }
+                .filter { selected.isEmpty() || Muscle.expand(it.muscles).any { m -> m in wanted } }
                 .sortedWith(compareBy({ it.kind }, { it.name }))
             if (list.isEmpty()) item { Muted("Žiadna aktivita pre vybrané partie.") }
             items(list, key = { it.id }) { a ->

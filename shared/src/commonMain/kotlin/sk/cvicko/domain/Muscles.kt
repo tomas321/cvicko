@@ -6,8 +6,8 @@ import sk.cvicko.data.Kind
 import sk.cvicko.data.Muscle
 import sk.cvicko.data.Session
 
-/** Partie, ktoré majú na postave vlastnú plochu (všetky okrem „Celé telo“). */
-val BODY_MUSCLES: List<Muscle> = Muscle.entries.filter { it != Muscle.FULL_BODY }
+/** Partie, ktoré majú na postave vlastnú plochu (okrem „Celé telo“ a „Celý chrbát“, ten sa rozpadne na časti). */
+val BODY_MUSCLES: List<Muscle> = Muscle.entries.filter { it != Muscle.FULL_BODY && it != Muscle.BACK }
 
 /**
  * Pokrytie partií svalov silovými aktivitami.
@@ -89,7 +89,7 @@ private class CoverageBuilder {
         if (a.kind != Kind.STRENGTH || count <= 0) return
         if (Muscle.FULL_BODY in a.muscles && a.name !in fullBody) fullBody += a.name
         val first = seen.add("$workout/${a.id}")
-        for (m in a.muscles) {
+        for (m in Muscle.expand(a.muscles)) {
             if (m == Muscle.FULL_BODY) continue
             sets[m] = (sets[m] ?: 0) + count
             if (first) hits[m] = (hits[m] ?: 0) + 1

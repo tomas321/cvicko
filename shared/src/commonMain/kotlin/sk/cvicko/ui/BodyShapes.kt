@@ -37,6 +37,7 @@ val BODY_OUTLINE: List<BodyShape> = listOf(
     pair(BodyShape(33f, 152f, 48f, 190f)) + // predkolenie
     pair(BodyShape(32f, 186f, 47f, 196f, oval = true)) // chodidlo
 
+/** Predné a bočné ramená sú spredu, zadné ramená zozadu (časť chrbta). */
 val BODY_FRONT: List<BodyShape> =
     pair(BodyShape(20f, 31f, 36f, 47f, oval = true, muscle = Muscle.SHOULDERS)) +
         pair(BodyShape(35f, 38f, 49f, 56f, muscle = Muscle.CHEST)) +
@@ -46,8 +47,10 @@ val BODY_FRONT: List<BodyShape> =
         pair(BodyShape(33f, 112f, 48f, 151f, oval = true, muscle = Muscle.QUADS))
 
 val BODY_BACK: List<BodyShape> =
-    pair(BodyShape(20f, 31f, 36f, 47f, oval = true, muscle = Muscle.SHOULDERS)) +
-        listOf(BodyShape(35f, 37f, 65f, 86f, muscle = Muscle.BACK)) +
+    pair(BodyShape(20f, 31f, 36f, 47f, oval = true, muscle = Muscle.REAR_DELTS)) +
+        listOf(BodyShape(37f, 34f, 63f, 52f, muscle = Muscle.TRAPS)) +
+        pair(BodyShape(31f, 51f, 49f, 80f, oval = true, muscle = Muscle.LATS)) +
+        listOf(BodyShape(42f, 78f, 58f, 92f, muscle = Muscle.LOWER_BACK)) +
         pair(BodyShape(19f, 48f, 28.5f, 73f, oval = true, muscle = Muscle.TRICEPS)) +
         pair(BodyShape(15f, 78f, 24.5f, 110f, oval = true, muscle = Muscle.FOREARMS)) +
         pair(BodyShape(32f, 95f, 49f, 116f, oval = true, muscle = Muscle.GLUTES)) +

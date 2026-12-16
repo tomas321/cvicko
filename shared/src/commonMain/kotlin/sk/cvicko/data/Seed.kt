@@ -9,8 +9,11 @@ import sk.cvicko.data.Muscle.FOREARMS
 import sk.cvicko.data.Muscle.FULL_BODY
 import sk.cvicko.data.Muscle.GLUTES
 import sk.cvicko.data.Muscle.HAMSTRINGS
+import sk.cvicko.data.Muscle.LATS
 import sk.cvicko.data.Muscle.QUADS
+import sk.cvicko.data.Muscle.REAR_DELTS
 import sk.cvicko.data.Muscle.SHOULDERS
+import sk.cvicko.data.Muscle.TRAPS
 import sk.cvicko.data.Muscle.TRICEPS
 
 /**
@@ -75,7 +78,7 @@ object Seed {
      * [sk.cvicko.data.Repository.ensureSeeded] (len tie, ktorých názov ešte nie je v databáze).
      * Pri pridaní ďalších cvikov zvýš [LIBRARY_VERSION].
      */
-    const val LIBRARY_VERSION = 1
+    const val LIBRARY_VERSION = 2
 
     val library = listOf(
         // silové s jednoručkami
@@ -126,41 +129,60 @@ object Seed {
         "lunge" to setOf(QUADS, GLUTES),
         "french" to setOf(TRICEPS),
         "stepup" to setOf(QUADS, GLUTES),
-        "row1" to setOf(BACK, BICEPS),
+        "row1" to setOf(LATS, TRAPS, BICEPS),
         "bulgar" to setOf(QUADS, GLUTES),
-        "reardelt" to setOf(SHOULDERS, BACK),
+        "reardelt" to setOf(REAR_DELTS, TRAPS),
         "calf" to setOf(CALVES),
         "curl" to setOf(BICEPS, FOREARMS),
         "swim_int" to setOf(FULL_BODY),
         "swim_easy" to setOf(FULL_BODY),
         "bike_long" to setOf(QUADS, GLUTES, CALVES),
         "circuit" to setOf(FULL_BODY, CORE),
-        "climb" to setOf(BACK, FOREARMS, BICEPS),
+        "climb" to setOf(LATS, FOREARMS, BICEPS),
         "ski" to setOf(QUADS, GLUTES),
         "db_squat" to setOf(QUADS, GLUTES),
         "db_incline" to setOf(CHEST, SHOULDERS, TRICEPS),
         "bb_bench" to setOf(CHEST, TRICEPS, SHOULDERS),
         "db_fly" to setOf(CHEST),
         "lateral" to setOf(SHOULDERS),
-        "shrug" to setOf(BACK, FOREARMS),
+        "shrug" to setOf(TRAPS, FOREARMS),
         "pushup" to setOf(CHEST, TRICEPS, SHOULDERS),
-        "pullup" to setOf(BACK, BICEPS, FOREARMS),
+        "pullup" to setOf(LATS, BICEPS, FOREARMS),
         "dips" to setOf(TRICEPS, CHEST),
         "plank" to setOf(CORE),
         "burpee" to setOf(FULL_BODY),
         "run" to setOf(QUADS, HAMSTRINGS, CALVES),
         "hike" to setOf(QUADS, GLUTES, CALVES),
-        "rower" to setOf(FULL_BODY, BACK),
+        "rower" to setOf(FULL_BODY, LATS),
         "rope" to setOf(CALVES),
         "stretch" to setOf(FULL_BODY),
     )
 
-    /** Vstavané aktivity bez partií, ktorým ich vieme doplniť podľa názvu (pre existujúce inštalácie). */
+    /**
+     * Partie vstavaných aktivít pred rozdelením chrbta (knižnica verzie 1). Existujúca inštalácia
+     * dostane nové partie len tam, kde ich používateľ nezmenil.
+     */
+    private val musclesV1: Map<String, Set<Muscle>> = mapOf(
+        "row1" to setOf(BACK, BICEPS),
+        "reardelt" to setOf(SHOULDERS, BACK),
+        "climb" to setOf(BACK, FOREARMS, BICEPS),
+        "shrug" to setOf(BACK, FOREARMS),
+        "pullup" to setOf(BACK, BICEPS, FOREARMS),
+        "rower" to setOf(FULL_BODY, BACK),
+    )
+
+    /**
+     * Vstavané aktivity (podľa názvu), ktorým treba v existujúcej inštalácii upraviť partie:
+     * bez partií dostanú partie zo seedu a pôvodné „Chrbát“ sa rozdelí na časti chrbta.
+     * Partie, ktoré si používateľ upravil sám, ostanú.
+     */
     fun musclesForExisting(existing: List<Activity>, now: Long): List<Activity> {
-        val byName = (activities + library).associate { it.name.lowercase() to muscles[it.key].orEmpty() }
+        val byName = (activities + library).associateBy { it.name.lowercase() }
         return existing.mapNotNull { a ->
-            val m = byName[a.name.trim().lowercase()]
-            if (a.muscles.isEmpty() && !m.isNullOrEmpty()) a.copy(muscles = m, updatedAt = now) else null
+            val key = byName[a.name.trim().lowercase()]?.key ?: return@mapNotNull null
+            val m = muscles[key].orEmpty()
+            val outdated = a.muscles.isEmpty() || a.muscles == musclesV1[key]
+            if (outdated && m.isNotEmpty() && m != a.muscles) a.copy(muscles = m, updatedAt = now) else null
         }
     }
 

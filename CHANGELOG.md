@@ -36,7 +36,13 @@ GitHub Release are taken from the matching section below.
   figure lightly. The weekly report shows one combined figure for the week, colored by
   how many activities trained each area that week (green 1, orange 2, red 3 or more;
   each activity counts once per workout, sets don't add up), and a "Partie svalov"
-  section listing trained areas (with the same color, activity and set counts) and areas without targeted training. The rest of the report still matches the server output.
+  section listing trained areas (with the same color, activity and set counts) and areas
+  without targeted training. The rest of the report still matches the server output.
+- The back is split into four muscle areas: upper back (traps), lats, lower back and rear
+  delts. "Celý chrbát" still exists and covers all four. Built-in back exercises are
+  tagged with the precise area (rows: lats and upper back; pull-ups and climbing: lats;
+  shrugs: upper back; reverse flyes: rear delts and upper back). On existing installs
+  this applies only to built-in exercises whose areas were not changed by hand.
 
 ### Changed
 

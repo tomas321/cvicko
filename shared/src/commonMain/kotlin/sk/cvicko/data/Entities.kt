@@ -39,7 +39,12 @@ enum class RepUnit(val key: String) {
  */
 enum class Muscle(val key: String, val label: String) {
     CHEST("chest", "Hrudník"),
-    BACK("back", "Chrbát"),
+    /** Celý chrbát: na postave a v pokrytí vyplní všetky časti chrbta ([BACK_PARTS]). */
+    BACK("back", "Celý chrbát"),
+    TRAPS("traps", "Horný chrbát (trapézy)"),
+    LATS("lats", "Široký chrbtový"),
+    LOWER_BACK("lower_back", "Spodný chrbát"),
+    REAR_DELTS("rear_delts", "Zadné ramená"),
     SHOULDERS("shoulders", "Ramená"),
     BICEPS("biceps", "Biceps"),
     TRICEPS("triceps", "Triceps"),
@@ -59,6 +64,13 @@ enum class Muscle(val key: String, val label: String) {
 
         /** Kľúče v poradí enumu, aby bol zápis stabilný. */
         fun format(muscles: Set<Muscle>): String = entries.filter { it in muscles }.joinToString(",") { it.key }
+
+        /** Časti chrbta, ktoré pokrýva [BACK]. */
+        val BACK_PARTS: Set<Muscle> = setOf(TRAPS, LATS, LOWER_BACK, REAR_DELTS)
+
+        /** Partie, ktoré aktivita naozaj pokrýva: [BACK] sa rozpadne na všetky časti chrbta. */
+        fun expand(muscles: Set<Muscle>): Set<Muscle> =
+            if (BACK in muscles) muscles - BACK + BACK_PARTS else muscles
     }
 }
 

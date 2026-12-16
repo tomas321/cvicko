@@ -18,12 +18,12 @@ class MusclesTest {
     private val muscles = mapOf(
         "Drep / goblet drep" to setOf(Muscle.QUADS, Muscle.GLUTES),
         "Tlaky na lavici" to setOf(Muscle.CHEST, Muscle.TRICEPS, Muscle.SHOULDERS),
-        "Príťahy činky v predklone" to setOf(Muscle.BACK, Muscle.BICEPS),
+        "Príťahy činky v predklone" to setOf(Muscle.LATS, Muscle.TRAPS, Muscle.BICEPS),
         "Plank" to setOf(Muscle.CORE),
         "Hip thrust" to setOf(Muscle.GLUTES, Muscle.HAMSTRINGS),
         "Burpees" to setOf(Muscle.FULL_BODY),
         // kardio sa nepočíta, ani keby malo partie
-        "Plávanie – intervaly" to setOf(Muscle.BACK, Muscle.SHOULDERS),
+        "Plávanie – intervaly" to setOf(Muscle.LATS, Muscle.SHOULDERS),
     )
 
     private fun Fixture.withMuscles(): Journal = Journal(
@@ -45,7 +45,13 @@ class MusclesTest {
         val c = f.withMuscles().sessionCoverage(s)
         assertEquals(mapOf(Muscle.QUADS to 2, Muscle.GLUTES to 2, Muscle.CHEST to 1, Muscle.TRICEPS to 1, Muscle.SHOULDERS to 1), c.sets)
         assertTrue(c.fullBody.isEmpty())
-        assertEquals(listOf(Muscle.BACK, Muscle.BICEPS, Muscle.FOREARMS, Muscle.CORE, Muscle.HAMSTRINGS, Muscle.CALVES), c.untrained)
+        assertEquals(
+            listOf(
+                Muscle.TRAPS, Muscle.LATS, Muscle.LOWER_BACK, Muscle.REAR_DELTS, Muscle.BICEPS,
+                Muscle.FOREARMS, Muscle.CORE, Muscle.HAMSTRINGS, Muscle.CALVES,
+            ),
+            c.untrained,
+        )
     }
 
     @Test
@@ -54,7 +60,7 @@ class MusclesTest {
         val c = f.withMuscles().weekCoverage(WS)
         // Sila A (4 cviky × 1 séria) + Sila B (hip thrust), plávanie nie
         assertEquals(2, c.sets[Muscle.GLUTES])
-        assertEquals(1, c.sets[Muscle.BACK])
+        assertEquals(1, c.sets[Muscle.LATS])
         assertEquals(1, c.sets[Muscle.CORE])
         assertFalse(Muscle.CALVES in c.trained)
     }
@@ -93,10 +99,11 @@ class MusclesTest {
         assertTrue(app.startsWith(server.trimEnd()))
         assertEquals(
             "## Partie svalov\n" +
-                "- Precvičené: 🟢 Hrudník 1× (1 séria), 🟢 Chrbát 1× (1 séria), 🟢 Ramená 1× (1 séria), " +
+                "- Precvičené: 🟢 Hrudník 1× (1 séria), 🟢 Horný chrbát (trapézy) 1× (1 séria), " +
+                "🟢 Široký chrbtový 1× (1 séria), 🟢 Ramená 1× (1 séria), " +
                 "🟢 Biceps 1× (1 séria), 🟢 Triceps 1× (1 séria), 🟢 Core a brucho 1× (1 séria), " +
                 "🟠 Zadok 2× (2 série), 🟢 Predné stehná 1× (1 séria), 🟢 Zadné stehná 1× (1 séria)\n" +
-                "- Bez cieleného tréningu: Predlaktia, Lýtka\n" +
+                "- Bez cieleného tréningu: Spodný chrbát, Zadné ramená, Predlaktia, Lýtka\n" +
                 "- Farba = počet aktivít na partiu (série sa nerátajú): 🟢 1 · 🟠 2 · 🔴 3 a viac\n",
             app.substring(server.trimEnd().length + 2),
         )
@@ -115,7 +122,7 @@ class MusclesTest {
         assertEquals(4, c.sets[Muscle.CHEST])
         assertEquals(2, c.hits[Muscle.CHEST])
         assertEquals(Status.ORANGE, c.load(Muscle.CHEST))
-        assertEquals(Status.GREEN, c.load(Muscle.BACK))
+        assertEquals(Status.GREEN, c.load(Muscle.LATS))
         assertEquals(null, c.load(Muscle.CALVES))
         // dve rôzne aktivity na hrudník v jednom tréningu = 2, tri = červená
         val chest = setOf(Muscle.CHEST)
@@ -123,6 +130,21 @@ class MusclesTest {
         assertEquals(Status.ORANGE, one.load(Muscle.CHEST))
         val three = activityCoverage(listOf("A", "B", "C").map { Activity(name = it, muscles = chest) })
         assertEquals(Status.RED, three.load(Muscle.CHEST))
+    }
+
+    @Test
+    fun wholeBackCoversEveryBackPart() {
+        val c = activityCoverage(
+            listOf(
+                Activity(name = "Veslovanie", muscles = setOf(Muscle.BACK, Muscle.LATS)),
+                Activity(name = "Zhyby", muscles = setOf(Muscle.LATS)),
+            ),
+        )
+        assertEquals(Muscle.BACK_PARTS, c.trained)
+        assertEquals(2, c.hits[Muscle.LATS]) // „Celý chrbát“ + široký chrbtový v jednej aktivite = 1 zásah
+        assertEquals(1, c.hits[Muscle.LOWER_BACK])
+        assertFalse(Muscle.BACK in c.trained)
+        assertFalse(Muscle.BACK in BODY_MUSCLES)
     }
 
     @Test

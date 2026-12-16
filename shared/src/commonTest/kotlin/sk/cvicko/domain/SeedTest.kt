@@ -91,6 +91,24 @@ class SeedTest {
     }
 
     @Test
+    fun existingInstallSplitsBackOnlyWhereUntouched() {
+        val existing = listOf(
+            Activity(name = "Zhyby na hrazde", muscles = setOf(Muscle.BACK, Muscle.BICEPS, Muscle.FOREARMS)),
+            Activity(name = "Pokrčenie ramien s jednoručkami", muscles = setOf(Muscle.BACK)), // upravené používateľom
+            Activity(name = "Môj príťah", muscles = setOf(Muscle.BACK)),
+            Activity(name = "Kľuky", muscles = setOf(Muscle.CHEST, Muscle.TRICEPS, Muscle.SHOULDERS)),
+        )
+        val updated = Seed.musclesForExisting(existing, now = 42)
+        assertEquals(listOf("Zhyby na hrazde"), updated.map { it.name })
+        assertEquals(setOf(Muscle.LATS, Muscle.BICEPS, Muscle.FOREARMS), updated.single().muscles)
+    }
+
+    @Test
+    fun noBuiltInUsesWholeBack() {
+        assertTrue(Seed.muscles.values.none { Muscle.BACK in it })
+    }
+
+    @Test
     fun librarySkipsActivitiesTheUserAlreadyHas() {
         val lib = Seed.libraryActivities(listOf("kľuky", " Beh ", "Môj cvik"))
         assertEquals(Seed.library.size - 2, lib.size)
