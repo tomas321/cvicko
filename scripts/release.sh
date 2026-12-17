@@ -13,12 +13,27 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+tag="v$version"
+git fetch --tags --quiet origin
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+  echo "Tag $tag already exists. Pick the next version." >&2
+  exit 1
+fi
+
+if [[ "$version" == *-rc* ]]; then
+  # A release candidate needs no changelog section (its notes are the [Unreleased] entries),
+  # but its version must be higher than the latest final release.
+  base="${version%%-rc*}"
+  latest="$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1)"
+  if [[ -n "$latest" && "$(printf '%s\n%s\n' "$latest" "$base" | sort -V | tail -n 1)" != "$base" || "$latest" == "$base" ]]; then
+    echo "$version is not higher than the latest release $latest. A release candidate must be for a newer version." >&2
+    exit 1
+  fi
+elif ! grep -q "^## \[$version\]" CHANGELOG.md; then
   echo "CHANGELOG.md has no section for $version. Move the [Unreleased] entries to a '## [$version] - $(date +%F)' section and commit it first." >&2
   exit 1
 fi
 
-tag="v$version"
 git tag -a "$tag" -m "Cvičko $version"
 git push origin "$tag"
 echo "Tag $tag pushed. The APK will be in GitHub → Releases in a few minutes."

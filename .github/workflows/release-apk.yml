@@ -72,14 +72,17 @@ jobs:
 
       - name: Release notes
         run: |
-          # The section of this version in CHANGELOG.md, without its heading.
-          awk -v v="${{ steps.ver.outputs.name }}" '
+          # The section of this version in CHANGELOG.md, without its heading. A release
+          # candidate has no section of its own and uses the [Unreleased] entries.
+          section="${{ steps.ver.outputs.name }}"
+          if [ "${{ steps.ver.outputs.prerelease }}" = "true" ]; then section="Unreleased"; fi
+          awk -v v="$section" '
             /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
             /^\[[^]]+\]: / { if (found) exit }
             found { print }
           ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
-            echo "::warning::CHANGELOG.md has no section for ${{ steps.ver.outputs.name }}."
+            echo "::warning::CHANGELOG.md has no entries in [$section]."
             echo "See [CHANGELOG.md](${{ github.server_url }}/${{ github.repository }}/blob/main/CHANGELOG.md)." > "$RUNNER_TEMP/notes.md"
           fi
 

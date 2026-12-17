@@ -59,6 +59,10 @@ GitHub Release are taken from the matching section below.
   activities and the exercise library. The Sila A/B program is no longer pre-loaded.
   Existing installs keep all their workouts and plans.
 
+- Release candidates no longer need their own changelog section: `scripts/release.sh`
+  only checks that an `X.Y.Z-rcN` version is higher than the latest final release, and
+  the pre-release notes are the [Unreleased] entries. Final releases still need a section.
+
 ### Fixed
 
 - Calendar: when the app was reopened on a later day, today was highlighted but the
