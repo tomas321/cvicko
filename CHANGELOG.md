@@ -57,8 +57,8 @@ GitHub Release are taken from the matching section below.
   past days keep the workout (or rest) they had, so they are not marked as missed (or
   un-missed) retroactively. The same applies when a workout in the plan is deleted.
 
-- A fresh install starts with no workouts, weekly plan or principles, only the built-in
-  activities and the exercise library. The Sila A/B program is no longer pre-loaded.
+- A fresh install starts with no workouts or weekly plan, only the built-in activities,
+  the exercise library and the default principles. The Sila A/B program is no longer pre-loaded.
   Existing installs keep all their workouts and plans.
 
 - Release candidates no longer need their own changelog section: `scripts/release.sh`
