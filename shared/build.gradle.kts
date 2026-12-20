@@ -10,6 +10,38 @@ plugins {
     alias(libs.plugins.room)
 }
 
+// CHANGELOG.md sa pribalí do appky ako Kotlin konštanta pre popup „Čo je nové“ (domain/WhatsNew.kt).
+val generateChangelog by tasks.registering {
+    val src = rootProject.layout.projectDirectory.file("CHANGELOG.md").asFile
+    val outDir = layout.buildDirectory.dir("generated/changelog/kotlin").get().asFile
+    inputs.file(src)
+    outputs.dir(outDir)
+    doLast {
+        fun literal(s: String) = buildString {
+            append('"')
+            for (c in s) when (c) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '$' -> append("\\$")
+                '\n' -> append("\\n")
+                '\t' -> append("\\t")
+                '\r' -> {}
+                else -> append(c)
+            }
+            append('"')
+        }
+        // po kúskoch, aby sa nenarazilo na limit dĺžky reťazcovej konštanty v JVM
+        val chunks = src.readText().chunked(4000).joinToString(",\n    ") { literal(it) }
+        val file = outDir.resolve("sk/cvicko/generated/Changelog.kt")
+        file.parentFile.mkdirs()
+        file.writeText(
+            "// Vygenerované z CHANGELOG.md úlohou generateChangelog – needitovať.\n" +
+                "package sk.cvicko.generated\n\n" +
+                "val CHANGELOG_MD: String = listOf(\n    $chunks,\n).joinToString(\"\")\n",
+        )
+    }
+}
+
 kotlin {
     android {
         namespace = "sk.cvicko.shared"
@@ -37,6 +69,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.configure { kotlin.srcDir(generateChangelog) }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

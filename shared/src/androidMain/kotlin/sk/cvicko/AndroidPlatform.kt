@@ -57,6 +57,10 @@ object AndroidDb {
 }
 
 class AndroidPlatform(private val context: Context) : Platform {
+    override val appVersion: String by lazy {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
+
     override fun shareMarkdown(fileName: String, markdown: String) {
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val file = File(dir, fileName).apply { writeText(markdown) }

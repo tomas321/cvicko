@@ -10,6 +10,10 @@ import kotlinx.datetime.toLocalDateTime
 import sk.cvicko.domain.Journal
 import sk.cvicko.domain.ReportSchedule
 import sk.cvicko.domain.ScheduleDecision
+import sk.cvicko.domain.WhatsNewDecision
+import sk.cvicko.domain.parseChangelog
+import sk.cvicko.domain.decideWhatsNew
+import sk.cvicko.generated.CHANGELOG_MD
 import sk.cvicko.domain.buildAppReport
 import sk.cvicko.domain.freezePastDays
 import sk.cvicko.domain.reportDecision
@@ -59,6 +63,23 @@ class Repository(private val db: AppDatabase, val tz: TimeZone = TimeZone.curren
             dao.addLibrary()
         }
     }
+
+    /**
+     * Zistí, či ukázať „Čo je nové“ (volá sa pred [ensureSeeded], aby sa dala rozlíšiť čerstvá inštalácia).
+     * Keď popup netreba, verziu rovno uloží; inak ju uloží [markWhatsNewSeen] po zavretí popupu.
+     */
+    suspend fun checkWhatsNew(currentVersion: String): WhatsNewDecision {
+        val d = decideWhatsNew(
+            changelog = parseChangelog(CHANGELOG_MD),
+            current = currentVersion,
+            lastSeen = dao.setting(SettingKeys.WHATS_NEW_SEEN),
+            existingInstall = dao.activityCount() > 0,
+        )
+        if (d.releases.isEmpty()) d.remember?.let { setSetting(SettingKeys.WHATS_NEW_SEEN, it) }
+        return d
+    }
+
+    suspend fun markWhatsNewSeen(version: String) = setSetting(SettingKeys.WHATS_NEW_SEEN, version)
 
     // ---------- tréning ----------
 

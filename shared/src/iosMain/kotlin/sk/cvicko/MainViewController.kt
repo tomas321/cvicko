@@ -4,6 +4,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.room3.Room
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSBundle
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -56,6 +57,9 @@ fun MainViewController(): UIViewController {
 }
 
 class IosPlatform(private val controller: () -> UIViewController?) : Platform {
+    override val appVersion: String
+        get() = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+
     @OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
     override fun shareMarkdown(fileName: String, markdown: String) {
         val url = NSURL.fileURLWithPath(NSTemporaryDirectory() + fileName)

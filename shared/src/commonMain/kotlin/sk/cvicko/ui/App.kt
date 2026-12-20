@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -39,6 +41,7 @@ import sk.cvicko.Platform
 import sk.cvicko.data.Report
 import sk.cvicko.data.Repository
 import sk.cvicko.domain.Journal
+import sk.cvicko.domain.WhatsNewDecision
 import kotlin.reflect.KClass
 
 @Serializable object TodayRoute
@@ -87,7 +90,10 @@ class AppState(
 @Composable
 fun App(repo: Repository, platform: Platform) {
     CvickoTheme {
+        // „Čo je nové“ po aktualizácii; zisťuje sa pred seedom, aby sa dala rozlíšiť čerstvá inštalácia
+        var whatsNew by remember { mutableStateOf<WhatsNewDecision?>(null) }
         LaunchedEffect(Unit) {
+            whatsNew = repo.checkWhatsNew(platform.appVersion).takeIf { it.releases.isNotEmpty() }
             repo.ensureSeeded()
             platform.scheduleWeeklyReport(repo.reportSchedule())
             platform.scheduleTrainingReminders()
@@ -103,6 +109,13 @@ fun App(repo: Repository, platform: Platform) {
         // automatický report pri otvorení appky (ak ho plánovač systému nestihol)
         LaunchedEffect(journal != null) {
             journal?.let { repo.runScheduledReport(it) }
+        }
+
+        whatsNew?.let { d ->
+            if (journal != null) WhatsNewDialog(d.releases) {
+                d.remember?.let { v -> scope.launch { repo.markWhatsNewSeen(v) } }
+                whatsNew = null
+            }
         }
 
         // pri otvorenej klávesnici sa spodná lišta skryje a obsah sa zmenší nad klávesnicu

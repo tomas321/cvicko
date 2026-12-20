@@ -219,4 +219,6 @@ object SettingKeys {
     const val LIBRARY_VERSION = "library_version"
     /** "1" = pri silových tréningoch ukazovať postavu s precvičenými partiami svalov. */
     const val SHOW_MUSCLES = "show_muscles"
+    /** Posledná final verzia appky, ktorej „Čo je nové“ už používateľ videl (domain/WhatsNew.kt). */
+    const val WHATS_NEW_SEEN = "whats_new_seen"
 }

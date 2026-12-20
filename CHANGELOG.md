@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Versions are released by pushing a `vX.Y.Z` (or `vX.Y.Z-rcN`) tag (see `RELEASE.md`); the notes of the
 GitHub Release are taken from the matching section below.
 
+Entries that matter only to development (build, CI, release workflow, tooling) go under
+`### Internal`. The app's "Čo je nové" popup shows only the Added, Changed, Fixed, Removed
+and Security entries; the GitHub Release notes show everything.
+
 ## [Unreleased]
 
 ### Added
@@ -50,6 +54,10 @@ GitHub Release are taken from the matching section below.
   extensions, superman, lying dumbbell leg curl, single-leg bridge with heel on the bench,
   single-leg calf raise, seated calf raise, side plank, dead bug and bird dog. Existing
   installs get them on the next start.
+- "Čo je nové" popup: the first time the app opens after an update to a new minor or major
+  version, it shows what's new since the last version you saw (for example everything
+  from 1.1.0 to 1.2.0, including patch releases in between). Patch updates show no popup,
+  and neither does a fresh install.
 
 ### Changed
 
@@ -61,21 +69,26 @@ GitHub Release are taken from the matching section below.
   the exercise library and the default principles. The Sila A/B program is no longer pre-loaded.
   Existing installs keep all their workouts and plans.
 
-- Release candidates no longer need their own changelog section: `scripts/release.sh`
-  only checks that an `X.Y.Z-rcN` version is higher than the latest final release, and
-  the pre-release notes are the [Unreleased] entries. Final releases still need a section.
-
 ### Fixed
 
 - Calendar: when the app was reopened on a later day, today was highlighted but the
   details below still showed the previously selected day. The calendar now opens on
   today (and its month) once the date has changed.
 
+### Internal
+
+- Release candidates no longer need their own changelog section: `scripts/release.sh`
+  only checks that an `X.Y.Z-rcN` version is higher than the latest final release, and
+  the pre-release notes are the [Unreleased] entries. Final releases still need a section.
+- CHANGELOG.md is bundled into the app at build time for the "Čo je nové" popup, which
+  shows only user-facing subsections and merges old release-candidate sections into
+  their final release. Release candidate builds show no popup.
+
 ## [1.2.0-rc2] - 2026-12-09
 
 Second release candidate for 1.2.0, with the same app changes as 1.2.0-rc1.
 
-### Fixed
+### Internal
 
 - Release workflow: the release is created as a draft with the APK and published
   afterwards, because immutable releases accept no assets once published. This broke
@@ -103,9 +116,6 @@ releases and the workflow uploaded the APK after publishing, so use 1.2.0-rc2.
   clears the day's "Vynechané" mark.
 - Reminder notifications at 15:00 and 18:00 when today has a planned workout and no
   workout has been done or started yet (Android, WorkManager).
-- This changelog. The release workflow uses the section of the released version as the
-  GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
-  section here.
 
 ### Changed
 
@@ -120,29 +130,32 @@ releases and the workflow uploaded the APK after publishing, so use 1.2.0-rc2.
   closes the editor, a transparent ✕ at the top right cancels, and the system back button
   cancels too. The Uložiť/Späť buttons are gone. The training principles now open in their
   own editor screen.
-- Release candidates: `scripts/release.sh` and the release workflow accept `X.Y.Z-rcN`
-  versions, which are published as GitHub pre-releases. The `versionCode` is now
-  (major·10000 + minor·100 + patch)·100 + N, or + 99 for a final release, so a final
-  release installs over its candidates (1.2.0-rc1 → 1020001).
-- CI also runs on `release/**` branches.
 
 ### Fixed
 
 - The keyboard no longer covers text fields: the screen content shrinks above the keyboard
   (edge-to-edge IME insets) and the bottom navigation bar hides while typing.
 
+### Internal
+
+- This changelog. The release workflow uses the section of the released version as the
+  GitHub Release notes, and `scripts/release.sh` refuses to tag a version that has no
+  section here.
+- Release candidates: `scripts/release.sh` and the release workflow accept `X.Y.Z-rcN`
+  versions, which are published as GitHub pre-releases. The `versionCode` is now
+  (major·10000 + minor·100 + patch)·100 + N, or + 99 for a final release, so a final
+  release installs over its candidates (1.2.0-rc1 → 1020001).
+- CI also runs on `release/**` branches.
+
 ## [0.1.1] - 2026-12-07
 
 First version published as an APK on GitHub Releases.
 
-### Changed
+### Internal
 
 - Compile and target Android API 37 (compileSdk 37.2), required by Compose 1.13,
   Navigation 2.10 and Material3 1.5.
 - CI no longer builds the iOS app. The iOS code stays in the repository.
-
-### Fixed
-
 - Room 3 build: use the renamed `@ColumnTypeConverter(s)` annotations, which fixes the
   KSP `MissingType` error on `AppDatabase` that broke the 0.1.0 release build.
 
@@ -180,6 +193,9 @@ Tagged but not published: the release build failed, so there is no 0.1.0 APK.
 - Default content from the web version plus the new dumbbell-only strength workouts
   Sila A and Sila B.
 - Dark and light theme following the system, with a lime accent colour.
+
+### Internal
+
 - Domain tests, including a check that the weekly report matches the web version's
   output character for character.
 - CI workflow that runs the tests and builds a debug APK.
