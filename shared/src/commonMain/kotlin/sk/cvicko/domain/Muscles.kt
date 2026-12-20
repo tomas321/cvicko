@@ -32,28 +32,28 @@ data class MuscleCoverage(
     val untrained: List<Muscle> get() = BODY_MUSCLES.filter { it !in sets }
 
     /**
-     * Semafor týždenného reportu podľa [hits]: 1 aktivita 🟢, 2 🟠, 3 a viac 🔴.
-     * null = partia sa neprecvičila.
+     * Vyváženosť partie v týždennom reporte podľa [hits]: 1–2 aktivity = ideál (1),
+     * 3 = trochu veľa (2), 4 a viac = priveľa, chýba rozmanitosť (3). 0 = partia sa neprecvičila.
      */
-    fun load(m: Muscle): Status? = when (hits[m] ?: 0) {
-        0 -> null
-        1 -> Status.GREEN
-        2 -> Status.ORANGE
-        else -> Status.RED
+    fun level(m: Muscle): Int = when (hits[m] ?: 0) {
+        0 -> 0
+        1, 2 -> 1
+        3 -> 2
+        else -> 3
     }
 
     /**
      * Krátky text k postave, napr. pod obrázkom alebo v reporte; [counts] = s počtom sérií,
-     * [semaphore] = aj s počtom aktivít a farbou ako na postave v reporte.
+     * [weekly] = aj s počtom aktivít, ktorý určuje farbu partie na postave v reporte.
      */
-    fun summary(counts: Boolean = true, semaphore: Boolean = false): List<String> {
+    fun summary(counts: Boolean = true, weekly: Boolean = false): List<String> {
         if (isEmpty) return listOf("Zatiaľ bez zapísanej silovej série.")
         val out = mutableListOf<String>()
         if (sets.isNotEmpty()) {
             out += "Precvičené: " + BODY_MUSCLES.filter { it in sets }.joinToString(", ") { m ->
                 val n = sets.getValue(m)
                 when {
-                    semaphore -> "${load(m)?.dot.orEmpty()} ${m.label} ${hits[m] ?: 0}× (${setsWord(n)})"
+                    weekly -> "${m.label} ${hits[m] ?: 0}× (${setsWord(n)})"
                     counts -> "${m.label} (${setsWord(n)})"
                     else -> m.label
                 }
@@ -141,8 +141,8 @@ fun Journal.weekCoverage(ws: LocalDate): MuscleCoverage {
 fun Journal.muscleReportSection(ws: LocalDate): List<String> {
     val c = weekCoverage(ws)
     if (c.isEmpty) return emptyList()
-    return listOf("## Partie svalov") + c.summary(semaphore = true).map { "- $it" } +
-        "- Farba = počet aktivít na partiu (série sa nerátajú): 🟢 1 · 🟠 2 · 🔴 3 a viac"
+    return listOf("## Partie svalov") + c.summary(weekly = true).map { "- $it" } +
+        "- Farba = počet aktivít na partiu za týždeň (série sa nerátajú): zelená 1–2 ideál · zelená s červenými bodkami 3 trochu veľa · červená 4 a viac priveľa"
 }
 
 /** Report v appke: [buildReport] (zhodný so serverom) a za ním [muscleReportSection]. */

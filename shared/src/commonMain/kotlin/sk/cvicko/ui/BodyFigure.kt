@@ -18,36 +18,73 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
 import sk.cvicko.data.SettingKeys
 import sk.cvicko.domain.MuscleCoverage
-import sk.cvicko.domain.Status
 
-private fun DrawScope.shape(s: BodyShape, color: Color, scale: Float, dx: Float) {
-    val topLeft = Offset(dx + s.left * scale, s.top * scale)
-    val size = Size((s.right - s.left) * scale, (s.bottom - s.top) * scale)
-    if (s.oval) {
-        drawOval(color, topLeft, size)
-    } else {
-        val r = minOf(size.width, size.height) * 0.3f
-        drawRoundRect(color, topLeft, size, CornerRadius(r, r))
+private fun shapePath(s: BodyShape, scale: Float, dx: Float): Path {
+    val rect = Rect(Offset(dx + s.left * scale, s.top * scale), Size((s.right - s.left) * scale, (s.bottom - s.top) * scale))
+    return Path().apply {
+        if (s.oval) {
+            addOval(rect)
+        } else {
+            val r = minOf(rect.width, rect.height) * 0.3f
+            addRoundRect(RoundRect(rect, CornerRadius(r, r)))
+        }
+    }
+}
+
+/** Plocha partie; [burns] = červené bodky ako popáleniny (partia precvičená trochu veľa). */
+private fun DrawScope.shape(s: BodyShape, color: Color, scale: Float, dx: Float, burns: Boolean = false) {
+    val path = shapePath(s, scale, dx)
+    drawPath(path, color)
+    if (burns) clipPath(path) { burnDots(path.getBounds(), scale) }
+}
+
+/**
+ * Nepravidelne rozhádzané červené bodky rôznej veľkosti s jemným okrajom.
+ * Rozmiestnenie je pevné (mriežka s posunom podľa polohy), takže sa pri prekreslení nehýbe.
+ */
+private fun DrawScope.burnDots(area: Rect, scale: Float) {
+    val step = 5.5f * scale
+    var row = 0
+    var y = area.top + step / 2
+    while (y < area.bottom) {
+        var col = 0
+        var x = area.left + step / 2 + if (row % 2 == 1) step / 2 else 0f
+        while (x < area.right) {
+            val h = ((row * 7 + col * 13) % 10) / 10f // 0.0–0.9, pseudonáhodne
+            val c = Offset(x + (h - 0.45f) * step * 0.5f, y + (0.45f - h) * step * 0.4f)
+            val r = step * (0.16f + 0.12f * h)
+            drawCircle(MuscleTooMuch.copy(alpha = 0.35f), r * 1.6f, c)
+            drawCircle(MuscleTooMuch, r, c)
+            x += step
+            col++
+        }
+        y += step
+        row++
     }
 }
 
 /**
- * Postava spredu a zozadu; precvičené partie sú vyplnené farbou témy.
+ * Postava spredu a zozadu; precvičené partie sú vyplnené zelenou.
  * Pri aktivite „Celé telo“ sa jemne zafarbia aj ostatné partie.
- * [semaphore] (týždenný report): farba podľa počtu aktivít na partiu – 1 zelená, 2 oranžová, 3+ červená.
+ * [weekly] (týždenný report): podľa počtu aktivít na partiu – 1–2 zelená, 3 zelená s červenými bodkami, 4+ červená.
  */
 @Composable
-fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier, semaphore: Boolean = false) {
+fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier, weekly: Boolean = false) {
     val outline = MaterialTheme.colorScheme.surfaceVariant
     val idle = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    val trained = MaterialTheme.colorScheme.primary
-    val light = trained.copy(alpha = 0.30f)
+    val trained = MuscleGood
+    val light = MuscleGood.copy(alpha = 0.25f)
     val gap = 24f
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth(0.75f).aspectRatio((2 * BODY_W + gap) / BODY_H)) {
@@ -57,14 +94,14 @@ fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier, semaphor
                 val dx = offsetX + i * (BODY_W + gap) * scale
                 BODY_OUTLINE.forEach { shape(it, outline, scale, dx) }
                 regions.forEach { r ->
-                    val load = r.muscle?.let { coverage.load(it) }
+                    val level = r.muscle?.let { coverage.level(it) } ?: 0
                     val color = when {
-                        load != null && semaphore -> load.color()
-                        load != null -> trained
+                        level >= 3 && weekly -> MuscleTooMuch
+                        level > 0 -> trained
                         coverage.fullBody.isNotEmpty() -> light
                         else -> idle
                     }
-                    shape(r, color, scale, dx)
+                    shape(r, color, scale, dx, burns = weekly && level == 2)
                 }
             }
         }
@@ -73,10 +110,10 @@ fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier, semaphor
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Muted("Zozadu") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (semaphore) {
-                LegendDot(Status.GREEN.color(), "1 aktivita")
-                LegendDot(Status.ORANGE.color(), "2")
-                LegendDot(Status.RED.color(), "3 a viac")
+            if (weekly) {
+                LegendDot(trained, "1–2×")
+                LegendDot(trained, "3×", burns = true)
+                LegendDot(MuscleTooMuch, "4× a viac")
             } else {
                 LegendDot(trained, "precvičené")
             }
@@ -87,9 +124,17 @@ fun BodyFigure(coverage: MuscleCoverage, modifier: Modifier = Modifier, semaphor
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+private fun LegendDot(color: Color, label: String, burns: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
+        if (burns) {
+            Canvas(Modifier.size(10.dp)) {
+                val path = Path().apply { addRoundRect(RoundRect(size.toRect(), CornerRadius(3.dp.toPx()))) }
+                drawPath(path, color)
+                clipPath(path) { burnDots(size.toRect(), size.width / 11f) }
+            }
+        } else {
+            Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
+        }
         Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }

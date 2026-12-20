@@ -33,11 +33,13 @@ GitHub Release are taken from the matching section below.
   fills the muscle areas a workout trains. It is hidden behind "▸ Partie svalov" in the
   workout editor (planned areas), the live workout and the calendar day detail (logged
   sets), and the choice to show it is remembered. "Celé telo" activities tint the whole
-  figure lightly. The weekly report shows one combined figure for the week, colored by
-  how many activities trained each area that week (green 1, orange 2, red 3 or more;
-  each activity counts once per workout, sets don't add up), and a "Partie svalov"
-  section listing trained areas (with the same color, activity and set counts) and areas
-  without targeted training. The rest of the report still matches the server output.
+  figure lightly. Trained areas are filled with green. The weekly report shows one
+  combined figure for the week, colored by how many activities trained each area that
+  week: green for 1–2 (balanced), green with red "burn" dots for 3 (a bit much), red for
+  4 or more (too much, not enough variety); each activity counts once per workout, sets
+  don't add up. A "Partie
+  svalov" section lists trained areas (with activity and set counts) and areas without
+  targeted training. The rest of the report still matches the server output.
 - The back is split into four muscle areas: upper back (traps), lats, lower back and rear
   delts. "Celý chrbát" still exists and covers all four. Built-in back exercises are
   tagged with the precise area (rows: lats and upper back; pull-ups and climbing: lats;

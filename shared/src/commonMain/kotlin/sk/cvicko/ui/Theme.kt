@@ -16,6 +16,15 @@ val StatusGreen = Color(0xFF2EB85C)
 val StatusOrange = Color(0xFFF2994A)
 val StatusRed = Color(0xFFE5484D)
 
+/** Precvičená partia na postave: zelená = vyvážene (1–2 aktivity za týždeň). */
+val MuscleGood = Color(0xFF22C55E)
+
+/**
+ * Partia v týždennom reporte (4 a viac aktivít): červená = priveľa. Pri 3 aktivitách je partia
+ * zelená s červenými bodkami ako „popáleniny“ (trochu veľa), pozri [sk.cvicko.domain.MuscleCoverage.level].
+ */
+val MuscleTooMuch = Color(0xFFE5484D)
+
 fun Status.color(): Color = when (this) {
     Status.GREEN -> StatusGreen
     Status.ORANGE -> StatusOrange
